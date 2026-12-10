@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>strzygatv KILL YOUR EARS player</title>
 <meta name="claude:search" content="strzygatv KILL YOUR EARS player: odtwarzacz MP3 i radia internetowego w stylu studyjnego programu DAW dla gitarzystów. Dodajesz foldery z muzyką do listy utworów wyglądającej jak ścieżki, wyszukujesz stacje radiowe z katalogu Radio Browser i dodajesz własne adresy strumieni. Ciemny interfejs z transportem, zegarem LCD, miernikami L/P, dużą falą dźwięku, korektorem, sześcioma skórkami i trybem wzmacniacza z gałkami i wskaźnikiem wychyłowym.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17191D">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* VOICE: studio DAW for guitarists, dark, metal, precise; Polish labels
    IDEA: the NAPIERDALATOR session window: transport, browser, track lanes, big waveform, amp deck
@@ -36,7 +40,7 @@ select option{background:var(--pn);color:var(--tx)}
 .mb{display:flex;gap:2px;align-items:center;height:26px;margin:0 -8px;padding:0 6px;background:var(--pn);border-bottom:1px solid var(--ln);position:relative;z-index:30}
 .mb>button{background:none;border:0;height:24px;padding:0 9px}
 .mb>button:hover,.mb>button.open{background:var(--bt)}
-.mb .brand{margin-left:auto;font-weight:700;letter-spacing:.5px;color:var(--dm);font-size:11px}
+.mb .brand{margin-left:auto;padding-left:10px;font-weight:700;letter-spacing:.5px;color:var(--dm);font-size:11px}
 .dd{position:absolute;min-width:230px;background:var(--pn);border:1px solid var(--ln);border-radius:5px;padding:4px;z-index:40;box-shadow:0 6px 20px #0008}
 .dd button{display:flex;width:100%;background:none;border:0;justify-content:space-between;gap:16px;height:26px;text-align:left;border-radius:3px}
 .dd button:hover{background:var(--ac);color:var(--on);filter:none}
@@ -157,7 +161,7 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
 <div class="app">
  <nav class="mb" id="mb">
   <button data-m="plik">Plik</button><button data-m="odtw">Odtwarzanie</button><button data-m="widok">Widok</button><button data-m="pomoc">Pomoc</button>
-  <span class="brand">strzygatv KILL YOUR EARS player</span>
+  <button id="bInst" class="hide" style="margin-left:auto;height:22px;font-size:11px;background:var(--ac);color:var(--on);border:0">⬇ Zainstaluj</button><span class="brand">strzygatv KILL YOUR EARS player</span>
  </nav>
 
  <header class="tr">
@@ -571,7 +575,7 @@ const CMDS=()=>[
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
  {g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},
  {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
- {g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
+ {g:'pomoc',n:'Zainstaluj aplikację',a:installApp},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
 let ddEl=null;
 function closeDD(){ddEl&&ddEl.remove();ddEl=null;document.querySelectorAll('.mb>button').forEach(b=>b.classList.remove('open'))}
 $('mb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const was=b.classList.contains('open');closeDD();if(was)return;
@@ -748,6 +752,12 @@ function drawViz(){
 document.querySelector('.vzb').addEventListener('click',e=>{const b=e.target.closest('[data-vz]');if(b){C.viz=b.dataset.vz;applyCfg()}});
 $('vzX').onclick=()=>{C.vizOn=false;applyCfg()};
 
+/* ---------- PWA ---------- */
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').classList.remove('hide')});
+addEventListener('appinstalled',()=>{instEv=null;$('bInst').classList.add('hide');msg('Aplikacja zainstalowana')});
+function installApp(){if(instEv){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;$('bInst').classList.add('hide')})}else dialog(`<h3>Zainstaluj aplikację</h3><p class="note" style="font-size:12px">Android (Chrome, Opera): menu ⋮ → „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.<br>Komputer (Chrome, Edge, Opera): ikona instalacji na końcu paska adresu.<br>iPhone (Safari): Udostępnij → „Do ekranu początkowego”.<br><br>Aplikacja aktualizuje się sama przy każdym uruchomieniu z internetem.</p><div class="act"><button class="on" data-close>OK</button></div>`)}
+$('bInst').onclick=installApp;
+if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- start ---------- */
 applyCfg();renderTree();renderMine();
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
