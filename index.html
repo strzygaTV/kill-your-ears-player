@@ -223,7 +223,6 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
      <button type="submit">Szukaj</button>
     </form>
     <div class="chips" id="quick"></div>
-    <button id="addSt">+ Dodaj stację (adres URL)</button>
     <h4>Moje stacje</h4>
     <div id="mine"></div>
    </div>
@@ -338,7 +337,7 @@ let rqT=0;$('rq').addEventListener('input',()=>{clearTimeout(rqT);const v=$('rq'
 const isMine=id=>S.mine.some(m=>m.id===id);
 function toggleMine(st){if(!st)return;if(isMine(st.id))S.mine=S.mine.filter(m=>m.id!==st.id);else S.mine.push(st);store.set('mine',S.mine);renderMine();render()}
 function renderMine(){
- $('mine').innerHTML=S.mine.length?S.mine.map((s,i)=>`<div class="st${S.src==='radio'&&S.curSt&&S.curSt.id===s.id?' on':''}" data-i="${i}" title="Kliknij, aby słuchać"><b>${esc(s.name)}</b><span>${esc([s.tags||'—',s.br?s.br+' kb/s':''].filter(Boolean).join(' · '))}</span><button class="x" data-x="${i}" aria-label="Usuń z moich stacji" title="Usuń">×</button></div>`).join(''):'<p class="note">Oznacz stację gwiazdką ☆ na liście albo dodaj własny adres strumienia.</p>';
+ $('mine').innerHTML=S.mine.length?S.mine.map((s,i)=>`<div class="st${S.src==='radio'&&S.curSt&&S.curSt.id===s.id?' on':''}" data-i="${i}" title="Kliknij, aby słuchać"><b>${esc(s.name)}</b><span>${esc([s.tags||'—',s.br?s.br+' kb/s':''].filter(Boolean).join(' · '))}</span><button class="x" data-x="${i}" aria-label="Usuń z moich stacji" title="Usuń">×</button></div>`).join(''):'<p class="note">Kliknij gwiazdkę ☆ przy stacji, żeby mieć ją tutaj pod ręką.</p>';
 }
 $('mine').onclick=e=>{const x=e.target.closest('[data-x]');if(x){S.mine.splice(+x.dataset.x,1);store.set('mine',S.mine);renderMine();render();return}const r=e.target.closest('.st');if(r)playStation(S.mine[+r.dataset.i])};
 
@@ -432,8 +431,9 @@ function render(){
 }
 const byId=id=>S.tab==='files'?S.files.find(f=>String(f.id)===String(id)):S.stations.find(s=>s.id===id);
 $('lanes').addEventListener('click',e=>{const fv=e.target.closest('[data-fav]');if(fv){toggleMine(S.stations.find(s=>s.id===fv.dataset.fav));return}
- const r=e.target.closest('.row');if(!r)return;S.sel=S.tab==='files'?+r.dataset.id:r.dataset.id;document.querySelectorAll('.row.sl').forEach(x=>x.classList.remove('sl'));r.classList.add('sl')});
-$('lanes').addEventListener('dblclick',e=>{if(e.target.closest('[data-fav]'))return;const r=e.target.closest('.row');if(r)playItem(byId(r.dataset.id))});
+ const r=e.target.closest('.row');if(!r)return;S.sel=S.tab==='files'?+r.dataset.id:r.dataset.id;document.querySelectorAll('.row.sl').forEach(x=>x.classList.remove('sl'));r.classList.add('sl');
+ if(S.tab==='radio'||matchMedia('(pointer:coarse)').matches)playItem(byId(r.dataset.id))});
+$('lanes').addEventListener('dblclick',e=>{if(e.target.closest('[data-fav]')||S.tab==='radio')return;const r=e.target.closest('.row');if(r)playItem(byId(r.dataset.id))});
 function playItem(x){if(!x)return;if(S.tab==='files')playFile(x);else playStation(x)}
 $('flt').oninput=render;$('sort').onchange=render;
 function setTab(t){S.tab=t;S.sel=null;$('tabF').classList.toggle('on',t==='files');$('tabR').classList.toggle('on',t==='radio');$('pF').classList.toggle('hide',t!=='files');$('pR').classList.toggle('hide',t!=='radio');
@@ -520,7 +520,7 @@ function addStation(){dialog(`<h3>Dodaj stację…</h3><input id="dsU" placehold
  d.querySelector('#dsU').focus();d.querySelector('#dsOk').onclick=()=>{const u=d.querySelector('#dsU').value.trim();if(!/^https?:\/\/./.test(u)){d.querySelector('#dsU').focus();msg('Podaj adres zaczynający się od http:// lub https://');return}
   const st={id:'u-'+Date.now(),name:d.querySelector('#dsN').value.trim()||u.replace(/^https?:\/\//,'').split('/')[0],url:u,tags:d.querySelector('#dsG').value.trim(),custom:true,codec:'',br:0};
   S.mine.push(st);store.set('mine',S.mine);renderMine();close();setTab('radio');playStation(st)}})}
-$('addSt').onclick=addStation;
+
 let eqOpen=false;
 const PRESETS={'Redmi Buds 8 Lite':[0,-1,-3,-2,0,2,3,3,3,2],'Redmi Buds 8 Lite + Metal':[2,1,-2,-2,-1,1,3,4,4,3],'Płaski':[0,0,0,0,0,0,0,0,0,0],'Metal':[4,5,3,0,-2,-1,1,3,4,4],'Rock':[5,4,3,1,-1,-1,1,3,4,4],'Pop':[-1,1,3,4,3,0,-1,-1,1,2],'Jazz':[3,2,1,2,-1,-1,0,1,2,3],'Klasyka':[4,3,2,1,-1,-1,0,2,3,4],'Elektronika':[5,4,1,0,-2,1,0,1,4,5],'Bas+':[7,6,5,2,0,0,0,0,0,0],'Wokal':[-2,-1,0,2,4,4,3,1,0,-1],'Loudness':[6,4,0,0,-2,0,-1,-2,4,3]};
 const balTxt=()=>C.bal===0?'środek':(C.bal<0?'L ':'P ')+Math.round(Math.abs(C.bal)*100);
@@ -569,7 +569,7 @@ document.querySelector('.keys').onclick=e=>{const b=e.target.closest('button');i
 
 /* ---------- menus & palette ---------- */
 const CMDS=()=>[
- {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Dodaj stację…',a:addStation},{g:'plik',n:'Wyczyść listę utworów',a:clearList},
+ {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},
  {g:'odtw',n:S.mode==='play'?'Pauza':'Odtwarzaj',k:'Spacja',a:toggle},{g:'odtw',n:'Stop',a:stop},{g:'odtw',n:'Następny',k:'Ctrl+→',a:()=>next(false)},{g:'odtw',n:'Poprzedni',k:'Ctrl+←',a:prev},
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
