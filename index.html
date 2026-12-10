@@ -92,7 +92,7 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 .tree li.on{background:var(--ac);color:var(--on)}
 .tree li i{font-style:normal;margin-left:auto;opacity:.7}
 .st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;padding:4px 6px;border-radius:3px;cursor:pointer;border-left:3px solid transparent}
-.st:hover{background:var(--bt)}
+.st:hover{background:var(--bt)}.st.miss b{opacity:.55}
 .st.on{border-left-color:var(--red);background:var(--bt)}
 .st b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st span{grid-column:1;color:var(--dm);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -105,7 +105,7 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 .lh input{flex:1 1 120px}.lh .sel{flex:0 0 168px}
 .lh .cnt{color:var(--dm);white-space:nowrap}
 .lanes{overflow:auto;flex:1}
-.row{display:grid;grid-template-columns:5px 34px minmax(0,1fr) auto 64px;align-items:center;gap:8px;height:34px;padding-right:10px;border-bottom:1px solid var(--ln);cursor:default;background:linear-gradient(color-mix(in srgb,var(--pn) 94%,#fff),var(--pn))}
+.row{display:grid;grid-template-columns:5px 52px minmax(0,1fr) auto 64px;align-items:center;gap:8px;height:34px;padding-right:10px;border-bottom:1px solid var(--ln);cursor:default;background:linear-gradient(color-mix(in srgb,var(--pn) 94%,#fff),var(--pn))}
 .row:nth-child(even){background:linear-gradient(color-mix(in srgb,var(--bt) 70%,var(--pn)),color-mix(in srgb,var(--bt) 55%,var(--pn)))}
 .row:hover{filter:brightness(1.1)}
 .row.sl{outline:1px solid var(--ac);outline-offset:-1px}
@@ -213,6 +213,8 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
     <input type="file" id="inD" webkitdirectory multiple class="hide">
     <h4>Foldery</h4>
     <ul class="tree" id="tree"></ul>
+    <h4>Ulubione utwory</h4>
+    <div id="favT"></div>
     <p class="note">Gra MP3, OGG, FLAC, WAV, Opus, M4A/AAC. Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
    </div>
    <div class="pb hide" id="pR">
@@ -245,7 +247,7 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
   </section>
  </div>
 
- <footer class="sb"><span id="fmt">—</span><span id="buf"></span><span id="msg">Gotowe</span><span class="cn" id="cn"></span></footer>
+ <footer class="sb"><span id="fmt">—</span><span id="buf"></span><span id="msg">Gotowe</span><span class="cn" id="cn"></span><button class="cn" id="syncS" style="background:none;border:0;height:20px;padding:0 4px;font-size:11px;color:var(--dm)" title="Synchronizacja ulubionych">☁ Synchronizacja</button></footer>
 </div>
 
 <script>
@@ -335,11 +337,11 @@ $('rf').onsubmit=e=>{e.preventDefault();const q=$('rq').value.trim(),c=$('rc').v
  loadStations('/json/stations/search?'+p,[q,c,t].filter(Boolean).join(' · ')||'Wszystkie stacje')};
 let rqT=0;$('rq').addEventListener('input',()=>{clearTimeout(rqT);const v=$('rq').value.trim();if(v.length===1)return;rqT=setTimeout(()=>$('rf').requestSubmit(),450)});$('rc').addEventListener('change',()=>$('rf').requestSubmit());$('rt').addEventListener('change',()=>$('rf').requestSubmit());
 const isMine=id=>S.mine.some(m=>m.id===id);
-function toggleMine(st){if(!st)return;if(isMine(st.id))S.mine=S.mine.filter(m=>m.id!==st.id);else S.mine.push(st);store.set('mine',S.mine);renderMine();render()}
+function toggleMine(st){if(!st)return;if(isMine(st.id)){S.mine=S.mine.filter(m=>m.id!==st.id);markDead('s:'+st.id)}else{S.mine.push(Object.assign({},st,{t:Date.now()}));unDead('s:'+st.id)}store.set('mine',S.mine);renderMine();render();syncSoon()}
 function renderMine(){
  $('mine').innerHTML=S.mine.length?S.mine.map((s,i)=>`<div class="st${S.src==='radio'&&S.curSt&&S.curSt.id===s.id?' on':''}" data-i="${i}" title="Kliknij, aby słuchać"><b>${esc(s.name)}</b><span>${esc([s.tags||'—',s.br?s.br+' kb/s':''].filter(Boolean).join(' · '))}</span><button class="x" data-x="${i}" aria-label="Usuń z moich stacji" title="Usuń">×</button></div>`).join(''):'<p class="note">Kliknij gwiazdkę ☆ przy stacji, żeby mieć ją tutaj pod ręką.</p>';
 }
-$('mine').onclick=e=>{const x=e.target.closest('[data-x]');if(x){S.mine.splice(+x.dataset.x,1);store.set('mine',S.mine);renderMine();render();return}const r=e.target.closest('.st');if(r)playStation(S.mine[+r.dataset.i])};
+$('mine').onclick=e=>{const x=e.target.closest('[data-x]');if(x){markDead('s:'+S.mine[+x.dataset.x].id);S.mine.splice(+x.dataset.x,1);store.set('mine',S.mine);renderMine();render();syncSoon();return}const r=e.target.closest('.st');if(r)playStation(S.mine[+r.dataset.i])};
 
 /* ---------- files ---------- */
 const AUD=/\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|webm)$/i;
@@ -390,7 +392,7 @@ async function addFiles(list){
  for(const f of fs){const t=await readTags(f);const path=P(f);const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
   const it={id:uid++,file:f,url:URL.createObjectURL(f),title:t.title,artist:t.artist||'',album:t.album||'',year:t.year||'',pic:t.pic,sr:t.sr,dir,dur:NaN,ext:(f.name.match(/\.([^.]+)$/)||[,''])[1].toUpperCase(),size:f.size,col:hue(dir||t.album||t.artist)};
   S.files.push(it);probeQ.push(it)}
- setTab('files');renderTree();probeNext();msg('Dodano '+fs.length+' plików');
+ setTab('files');renderTree();probeNext();msg('Dodano '+fs.length+' plików');S.files.forEach(f=>wantCover(f));
 }
 $('addF').onclick=()=>$('inF').click();$('addD').onclick=()=>$('inD').click();
 $('inF').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('inD').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -404,8 +406,8 @@ document.addEventListener('drop',async e=>{e.preventDefault();const it=[...(e.da
 function clearList(){stop();S.files.forEach(f=>{URL.revokeObjectURL(f.url);f.pic&&URL.revokeObjectURL(f.pic)});S.files=[];S.cur=null;S.folder='';peaks=null;renderTree();render();msg('Lista utworów wyczyszczona')}
 function renderTree(){
  const cnt=new Map();for(const f of S.files){const parts=f.dir?f.dir.split('/'):[];let p='';for(const x of parts){p=p?p+'/'+x:x;cnt.set(p,(cnt.get(p)||0)+1)}}
- const keys=[...cnt.keys()].sort((a,b)=>a.localeCompare(b,'pl',{numeric:true}));
- $('tree').innerHTML=(S.files.length?`<li data-p="" class="${S.folder===''?'on':''}">Wszystkie utwory<i>${S.files.length}</i></li>`:'<li style="cursor:default;color:var(--dm)">Brak folderów</li>')+keys.map(k=>{const d=k.split('/').length;return`<li data-p="${esc(k)}" class="${S.folder===k?'on':''}" style="padding-left:${d*12}px" title="${esc(k)}">▸ ${esc(k.split('/').pop())}<i>${cnt.get(k)}</i></li>`}).join('');
+ const keys=[...cnt.keys()].sort((a,b)=>a.localeCompare(b,'pl',{numeric:true}));renderFavT&&setTimeout(renderFavT);
+ const nf=S.files.filter(isFavT).length;$('tree').innerHTML=(S.files.length?`<li data-p="" class="${S.folder===''?'on':''}">Wszystkie utwory<i>${S.files.length}</i></li><li data-p="★" class="${S.folder==='★'?'on':''}">★ Ulubione<i>${nf}</i></li>`:'<li style="cursor:default;color:var(--dm)">Brak folderów</li>')+keys.map(k=>{const d=k.split('/').length;return`<li data-p="${esc(k)}" class="${S.folder===k?'on':''}" style="padding-left:${d*12}px" title="${esc(k)}">▸ ${esc(k.split('/').pop())}<i>${cnt.get(k)}</i></li>`}).join('');
 }
 $('tree').onclick=e=>{const li=e.target.closest('li[data-p]');if(!li)return;S.folder=li.dataset.p;renderTree();setTab('files')};
 
@@ -413,27 +415,28 @@ $('tree').onclick=e=>{const li=e.target.closest('li[data-p]');if(!li)return;S.fo
 const SORTS={files:[['order','Kolejność'],['title','Tytuł'],['artist','Wykonawca'],['album','Album'],['dur','Długość']],radio:[['order','Popularność'],['name','Nazwa'],['br','Bitrate'],['votes','Głosy'],['cc','Kraj']]};
 function visible(){
  const q=$('flt').value.trim().toLowerCase(),k=$('sort').value;
- let a=S.tab==='files'?S.files.filter(f=>!S.folder||f.dir===S.folder||f.dir.startsWith(S.folder+'/')):S.stations.slice();
+ let a=S.tab==='files'?S.files.filter(f=>!S.folder||(S.folder==='★'?isFavT(f):f.dir===S.folder||f.dir.startsWith(S.folder+'/'))):S.stations.slice();
  if(q)a=a.filter(r=>(S.tab==='files'?[r.title,r.artist,r.album,r.dir]:[r.name,r.tags,r.country]).join(' ').toLowerCase().includes(q));
  if(k&&k!=='order'){const num=k==='dur'||k==='br'||k==='votes';a.sort((x,y)=>num?(y[k]||0)-(x[k]||0):String(x[k]||'').localeCompare(String(y[k]||''),'pl',{numeric:true}))}
  return a;
 }
 function render(){
  const files=S.tab==='files',a=visible();
- $('lTitle').textContent=files?(S.folder?S.folder.split('/').pop():'Utwory'):(S.label||'Stacje');
+ $('lTitle').textContent=files?(S.folder==='★'?'★ Ulubione utwory':S.folder?S.folder.split('/').pop():'Utwory'):(S.label||'Stacje');
  $('cnt').textContent=a.length+(files?' utw. · '+fmt(a.reduce((s,f)=>s+(f.dur||0),0)):' stacji');
  if(!a.length){$('lanes').innerHTML=`<div class="empty">${files?(S.files.length?'Nic nie pasuje do filtra.':'Lista jest pusta.<br>Kliknij „Dodaj folder…” po lewej albo upuść muzykę na okno.'):(S.netErr?'Nie mogę połączyć się z katalogiem stacji.<br>W podglądzie claude.ai przeglądarka blokuje połączenia z zewnętrznymi serwerami, więc radio działa tylko w wersji z pliku lub z hostingu. Odtwarzacz MP3 działa wszędzie.':'Wyszukaj stację po lewej albo wybierz gotową listę.')}</div>`;return}
  $('lanes').innerHTML=a.map((r,i)=>{
   if(files){const cur=S.src==='file'&&S.cur===r.id&&S.mode!=='stop';
-   return`<div class="row${cur?' cur':''}${S.sel===r.id?' sl':''}" data-id="${r.id}"><i style="background:${r.col}"></i><span class="no">${i+1}</span><span class="tt"><b>${esc(r.title)}</b><span>${esc(r.artist||r.album)}</span></span>${cur?'<canvas class="mw"></canvas>':'<span></span>'}<span class="du">${fmt(r.dur)}</span></div>`}
+   const ft=isFavT(r);return`<div class="row${cur?' cur':''}${S.sel===r.id?' sl':''}" data-id="${r.id}"><i style="background:${r.col}"></i><span class="no"><button class="fv${ft?' f':''}" data-favt="${r.id}" aria-label="Ulubione" title="${ft?'Usuń z ulubionych':'Dodaj do ulubionych'}" style="margin-right:4px">${ft?'★':'☆'}</button>${i+1}</span><span class="tt"><b>${esc(r.title)}</b><span>${esc(r.artist||r.album)}</span></span>${cur?'<canvas class="mw"></canvas>':'<span></span>'}<span class="du">${fmt(r.dur)}</span></div>`}
   const cur=S.src==='radio'&&S.curSt&&S.curSt.id===r.id&&S.mode!=='stop',f=isMine(r.id);
   return`<div class="row${cur?' cur':''}${S.sel===r.id?' sl':''}" data-id="${esc(r.id)}"><i style="background:${hue((r.tags||'').split(',')[0])}"></i><button class="fv${f?' f':''}" data-fav="${esc(r.id)}" aria-label="Moje stacje" title="${f?'Usuń z moich stacji':'Dodaj do moich stacji'}">${f?'★':'☆'}</button><span class="tt"><b>${esc(r.name)}</b><span>${esc([r.tags,r.country].filter(Boolean).join(' · '))}</span></span>${cur?'<canvas class="mw"></canvas>':'<span></span>'}<span class="du">${esc((r.codec||'')+' '+(r.br?r.br+' kb/s':''))}</span></div>`}).join('');
 }
 const byId=id=>S.tab==='files'?S.files.find(f=>String(f.id)===String(id)):S.stations.find(s=>s.id===id);
 $('lanes').addEventListener('click',e=>{const fv=e.target.closest('[data-fav]');if(fv){toggleMine(S.stations.find(s=>s.id===fv.dataset.fav));return}
+ const ftb=e.target.closest('[data-favt]');if(ftb){toggleFavT(S.files.find(f=>f.id===+ftb.dataset.favt));return}
  const r=e.target.closest('.row');if(!r)return;S.sel=S.tab==='files'?+r.dataset.id:r.dataset.id;document.querySelectorAll('.row.sl').forEach(x=>x.classList.remove('sl'));r.classList.add('sl');
  if(S.tab==='radio'||matchMedia('(pointer:coarse)').matches)playItem(byId(r.dataset.id))});
-$('lanes').addEventListener('dblclick',e=>{if(e.target.closest('[data-fav]')||S.tab==='radio')return;const r=e.target.closest('.row');if(r)playItem(byId(r.dataset.id))});
+$('lanes').addEventListener('dblclick',e=>{if(e.target.closest('[data-fav],[data-favt]')||S.tab==='radio')return;const r=e.target.closest('.row');if(r)playItem(byId(r.dataset.id))});
 function playItem(x){if(!x)return;if(S.tab==='files')playFile(x);else playStation(x)}
 $('flt').oninput=render;$('sort').onchange=render;
 function setTab(t){S.tab=t;S.sel=null;$('tabF').classList.toggle('on',t==='files');$('tabR').classList.toggle('on',t==='radio');$('pF').classList.toggle('hide',t!=='files');$('pR').classList.toggle('hide',t!=='radio');
@@ -457,7 +460,7 @@ async function playFile(it){
  halt();S.src='file';S.cur=it.id;S.el=fa;S.meta='';peaks=it.peaks||null;if(fa.src!==it.url)fa.src=it.url;
  const kb=it.dur?Math.round(it.size*8/it.dur/1000):0;
  $('fmt').textContent=[it.ext,kb?kb+' kb/s':'',it.sr?(it.sr/1000).toLocaleString('pl-PL',{maximumFractionDigits:1})+' kHz':''].filter(Boolean).join(', ');$('buf').textContent='';
- info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic);
+ info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic||it.cover);if(!it.pic&&!it.cover)wantCover(it,true);
  try{await fa.play();setMode('play');conn('');msg('Odtwarzam: '+it.title)}catch(e){setMode('stop');msg('Nie mogę odtworzyć: '+it.file.name)}
  render();renderMine();waveFor(it);
 }
@@ -569,7 +572,7 @@ document.querySelector('.keys').onclick=e=>{const b=e.target.closest('button');i
 
 /* ---------- menus & palette ---------- */
 const CMDS=()=>[
- {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},
+ {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},
  {g:'odtw',n:S.mode==='play'?'Pauza':'Odtwarzaj',k:'Spacja',a:toggle},{g:'odtw',n:'Stop',a:stop},{g:'odtw',n:'Następny',k:'Ctrl+→',a:()=>next(false)},{g:'odtw',n:'Poprzedni',k:'Ctrl+←',a:prev},
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
@@ -759,8 +762,77 @@ addEventListener('appinstalled',()=>{instEv=null;$('bInst').classList.add('hide'
 function installApp(){if(instEv){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;$('bInst').classList.add('hide')})}else dialog(`<h3>Zainstaluj aplikację</h3><p class="note" style="font-size:12px">Android (Chrome, Opera): menu ⋮ → „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.<br>Komputer (Chrome, Edge, Opera): ikona instalacji na końcu paska adresu.<br>iPhone (Safari): Udostępnij → „Do ekranu początkowego”.<br><br>Aplikacja aktualizuje się sama przy każdym uruchomieniu z internetem.</p><div class="act"><button class="on" data-close>OK</button></div>`)}
 $('bInst').onclick=installApp;
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- favourite tracks ---------- */
+const tkey=f=>((f.artist||'')+'|'+(f.title||'')).toLowerCase().replace(/\s+/g,' ').trim();
+S.favT=store.get('favT',[]);
+const isFavT=f=>S.favT.some(x=>x.k===tkey(f));
+function toggleFavT(f){if(!f)return;const k=tkey(f);if(isFavT(f)){S.favT=S.favT.filter(x=>x.k!==k);markDead('t:'+k)}else{S.favT.push({k,title:f.title,artist:f.artist,album:f.album,t:Date.now()});unDead('t:'+k)}store.set('favT',S.favT);renderTree();render();syncSoon()}
+function renderFavT(){const el=$('favT');if(!el)return;
+ el.innerHTML=S.favT.length?S.favT.map((x,i)=>{const f=S.files.find(y=>tkey(y)===x.k);return`<div class="st${f?'':' miss'}" data-ft="${i}" title="${f?'Kliknij, aby odtworzyć':'Tego pliku nie ma na liście na tym urządzeniu'}"><b>${esc(x.title)}</b><span>${esc(x.artist||x.album||'')}${f?'':' · brak pliku tutaj'}</span><button class="x" data-xt="${i}" aria-label="Usuń z ulubionych" title="Usuń">×</button></div>`}).join(''):'<p class="note">Kliknij gwiazdkę ☆ przy utworze, żeby go tu zapisać.</p>'}
+$('favT').onclick=e=>{const x=e.target.closest('[data-xt]');if(x){const it=S.favT[+x.dataset.xt];markDead('t:'+it.k);S.favT.splice(+x.dataset.xt,1);store.set('favT',S.favT);renderTree();render();syncSoon();return}
+ const r=e.target.closest('[data-ft]');if(!r)return;const it=S.favT[+r.dataset.ft],f=S.files.find(y=>tkey(y)===it.k);if(f)playFile(f);else msg('Ten utwór jest w ulubionych, ale jego pliku nie dodano na tym urządzeniu')};
+
+/* ---------- sync (prywatny Gist na koncie GitHub) ---------- */
+const SYNC_FILE='kill-your-ears-sync.json',SYNC_DESC='KILL YOUR EARS player – synchronizacja ulubionych';
+let dead=store.get('dead',{}),syncT=0,syncBusy=false;
+function markDead(id){dead[id]=Date.now();store.set('dead',dead)}
+function unDead(id){if(dead[id]){delete dead[id];store.set('dead',dead)}}
+const tok=()=>store.get('ghtoken','');
+const gh=(path,opt={})=>fetch('https://api.github.com'+path,Object.assign({},opt,{headers:Object.assign({'Authorization':'Bearer '+tok(),'Accept':'application/vnd.github+json'},opt.headers||{})})).then(async r=>{if(!r.ok)throw new Error(r.status+'');return r.status===204?null:r.json()});
+function syncLbl(t,c){const e=$('syncS');e.textContent=t;e.className='cn '+(c||'')}
+function snapshot(){return{v:1,app:'KILL YOUR EARS player',updated:Date.now(),stations:S.mine.map(s=>Object.assign({t:s.t||0},s)),tracks:S.favT,dead}}
+function mergeIn(r){
+ if(!r)return false;let ch=false;
+ for(const[k,v]of Object.entries(r.dead||{}))if(!dead[k]||dead[k]<v){dead[k]=v;ch=true}
+ const ms=new Map(S.mine.map(s=>[s.id,s]));for(const s of r.stations||[])if(!ms.has(s.id)){ms.set(s.id,s);ch=true}
+ const before=S.mine.length;S.mine=[...ms.values()].filter(s=>!(dead['s:'+s.id]>(s.t||0)));if(S.mine.length!==before)ch=true;
+ const mt=new Map(S.favT.map(x=>[x.k,x]));for(const x of r.tracks||[])if(!mt.has(x.k)){mt.set(x.k,x);ch=true}
+ const bt=S.favT.length;S.favT=[...mt.values()].filter(x=>!(dead['t:'+x.k]>(x.t||0)));if(S.favT.length!==bt)ch=true;
+ store.set('dead',dead);store.set('mine',S.mine);store.set('favT',S.favT);if(ch){renderMine();renderTree();render()}return ch}
+async function findGist(){let id=store.get('gistId','');if(id)return id;
+ for(let p=1;p<=5;p++){const l=await gh('/gists?per_page=100&page='+p);const g=l.find(x=>x.files&&x.files[SYNC_FILE]);if(g){store.set('gistId',g.id);return g.id}if(l.length<100)break}
+ const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:SYNC_DESC,public:false,files:{[SYNC_FILE]:{content:JSON.stringify(snapshot(),null,1)}}})});store.set('gistId',g.id);return g.id}
+async function syncNow(push){
+ if(!tok()||syncBusy)return;syncBusy=true;syncLbl('☁ Synchronizacja…','wait');
+ try{const id=await findGist();const g=await gh('/gists/'+id);const f=g.files[SYNC_FILE];let remote=null;
+  if(f){let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url)).text();try{remote=JSON.parse(c)}catch(e){}}
+  mergeIn(remote);
+  const mine=JSON.stringify({s:snapshot().stations.map(x=>x.id).sort(),t:S.favT.map(x=>x.k).sort(),d:Object.keys(dead).length}),theirs=remote?JSON.stringify({s:(remote.stations||[]).map(x=>x.id).sort(),t:(remote.tracks||[]).map(x=>x.k).sort(),d:Object.keys(remote.dead||{}).length}):'';
+  if(push||mine!==theirs)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[SYNC_FILE]:{content:JSON.stringify(snapshot(),null,1)}}})});
+  syncLbl('☁ Zsynchronizowano '+new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),'ok')}
+ catch(e){if(e.message==='404'){store.set('gistId','')}syncLbl(e.message==='401'?'☁ Zły token':'☁ Błąd synchronizacji','err')}
+ finally{syncBusy=false}}
+function syncSoon(){clearTimeout(syncT);if(tok())syncT=setTimeout(()=>syncNow(true),1500)}
+setInterval(()=>{if(!document.hidden)syncNow(false)},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow(false)});
+function syncDlg(){const has=!!tok();dialog(`<h3>Synchronizacja ulubionych</h3>
+<p class="note" style="font-size:12px">Ulubione stacje i utwory zapisują się w prywatnym schowku (Gist) na Twoim koncie GitHub. Wpisz ten sam token na komputerze i w telefonie, a listy będą się same uzupełniać, co minutę i po każdej zmianie.</p>
+<p class="note" style="font-size:12px">1. Otwórz <a href="https://github.com/settings/tokens/new?scopes=gist&description=KILL%20YOUR%20EARS%20sync" target="_blank" rel="noopener" style="color:var(--ac)">stronę tworzenia tokenu</a> (zaznaczone jest tylko „gist”), ustaw ważność „No expiration” i kliknij „Generate token”.<br>2. Skopiuj token (zaczyna się od ghp_) i wklej poniżej.</p>
+<input id="tkIn" type="password" placeholder="${has?'Token zapisany na tym urządzeniu':'ghp_…'}" autocomplete="off" aria-label="Token GitHub">
+<div class="act">${has?'<button id="tkOff">Rozłącz to urządzenie</button>':''}<button data-close>Zamknij</button><button class="on" id="tkOk">${has?'Synchronizuj teraz':'Połącz'}</button></div>`,(d,close)=>{
+ d.querySelector('#tkOk').onclick=async()=>{const v=d.querySelector('#tkIn').value.trim();if(v){store.set('ghtoken',v);store.set('gistId','')}if(!tok()){msg('Wklej token');return}close();await syncNow(true);msg($('syncS').textContent)};
+ const off=d.querySelector('#tkOff');if(off)off.onclick=()=>{store.set('ghtoken','');store.set('gistId','');syncLbl('');close();msg('Synchronizacja wyłączona na tym urządzeniu')}})}
+$('syncS').onclick=syncDlg;
+
+/* ---------- covers from MusicBrainz / Cover Art Archive ---------- */
+const covers=store.get('covers',{});let cq=[],cBusy=false;
+const ckey=f=>f.album?('a|'+f.artist+'|'+f.album).toLowerCase():('t|'+f.artist+'|'+f.title).toLowerCase();
+const q=s=>'"'+String(s).replace(/["\\]/g,' ')+'"';
+function wantCover(f,front){if(!f||f.pic||!f.artist&&!f.album)return;const k=ckey(f);if(k in covers){if(covers[k])f.cover=covers[k];return}if(cq.some(x=>ckey(x)===k))return;front?cq.unshift(f):cq.push(f);pumpCovers()}
+async function pumpCovers(){if(cBusy||!cq.length)return;cBusy=true;const f=cq.shift(),k=ckey(f);
+ try{const url=f.album?'https://musicbrainz.org/ws/2/release/?query='+encodeURIComponent('release:'+q(f.album)+(f.artist?' AND artist:'+q(f.artist):''))+'&fmt=json&limit=3'
+   :'https://musicbrainz.org/ws/2/recording/?query='+encodeURIComponent('recording:'+q(f.title)+' AND artist:'+q(f.artist))+'&fmt=json&limit=3';
+  const j=await (await fetch(url)).json();const rel=f.album?(j.releases||[]):((j.recordings||[])[0]?.releases||[]);const top=f.album?rel.filter(r=>(r.score||0)>=85):rel;
+  let found='';for(const r of top.slice(0,3)){const cands=[r['release-group']&&'https://coverartarchive.org/release-group/'+r['release-group'].id+'/front-250','https://coverartarchive.org/release/'+r.id+'/front-250'].filter(Boolean);
+   for(const u of cands){if(await new Promise(res=>{const i=new Image();i.onload=()=>res(true);i.onerror=()=>res(false);i.src=u})){found=u;break}}if(found)break}
+  covers[k]=found;store.set('covers',covers);
+  for(const x of S.files)if(ckey(x)===k&&found){x.cover=found;if(S.cur===x.id&&S.src==='file')showCover(x)}}
+ catch(e){}
+ setTimeout(()=>{cBusy=false;pumpCovers()},1100)}
+function showCover(it){const c=$('cover');const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=it.pic||it.cover}
+
 /* ---------- start ---------- */
-applyCfg();renderTree();renderMine();
+applyCfg();renderTree();renderMine();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
 const lq=store.get('lastQ',null);loadStations(lq?lq[0]:QUICK[0][1],lq?lq[1]:QUICK[0][0],true);loadCountries();
 const ls=store.get('lastSt',null);
