@@ -16,7 +16,7 @@ function create() {
   Menu.setApplicationMenu(null);
   // Strumienie radia: dodaj zgodę CORS, żeby mierniki i korektor dostały dźwięk z każdej stacji.
   win.webContents.session.webRequest.onHeadersReceived((d, cb) => {
-    if (d.resourceType !== 'media' || /strzygatv\.github\.io/.test(d.url)) return cb({});
+    if (!/^(media|xhr|other)$/.test(d.resourceType) || /strzygatv\.github\.io|api\.github\.com|radio-browser|musicbrainz|coverartarchive/.test(d.url)) return cb({});
     const h = {};
     for (const k of Object.keys(d.responseHeaders || {})) if (!/^access-control-allow-/i.test(k)) h[k] = d.responseHeaders[k];
     h['Access-Control-Allow-Origin'] = ['*'];

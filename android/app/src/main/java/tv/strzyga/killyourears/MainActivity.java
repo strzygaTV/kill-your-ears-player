@@ -57,7 +57,9 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) loadLibrary();
             else requestPermissions(new String[]{ perm }, LIB);
         }); }
-        @JavascriptInterface public int version() { return 7; }
+        @JavascriptInterface public int version() { return 8; }
+        @JavascriptInterface public String icy() { return icyTitle; }
+        @JavascriptInterface public String icyName() { return icyName; }
         @JavascriptInterface public void media(String t, String a, boolean play) { runOnUiThread(() -> {
             PlayerService.title = t == null ? "" : t; PlayerService.sub = a == null ? "" : a; PlayerService.playing = play;
             if (PlayerService.inst != null) { PlayerService.inst.update(); return; }
@@ -96,6 +98,24 @@ public class MainActivity extends Activity {
             final String js = "window.__kyeLib&&window.__kyeLib(" + a.toString() + ")";
             runOnUiThread(() -> web.evaluateJavascript(js, null));
         }).start();
+    }
+
+    static volatile String icyTitle = "", icyName = "";
+
+    /** Wycina z radia metadane ICY (tytuł utworu = „RDS”) i podaje czysty dźwięk. */
+    static class Icy extends FilterInputStream {
+        final int metaint; int left;
+        Icy(java.io.InputStream in, int mi) { super(in); metaint = mi; left = mi; }
+        private void meta() throws IOException {
+            int n = in.read(); if (n < 0) return; n *= 16; if (n == 0) { left = metaint; return; }
+            byte[] b = new byte[n]; int o = 0; while (o < n) { int r = in.read(b, o, n - o); if (r < 0) break; o += r; }
+            String m = new String(b, 0, o, "UTF-8");
+            int i = m.indexOf("StreamTitle='");
+            if (i >= 0) { int j = m.indexOf("';", i + 13); if (j < 0) j = m.lastIndexOf('\''); if (j > i + 13) icyTitle = m.substring(i + 13, j).trim(); else if (j == i + 13) icyTitle = ""; }
+            left = metaint;
+        }
+        @Override public int read() throws IOException { if (left == 0) meta(); int b = in.read(); if (b >= 0) left--; return b; }
+        @Override public int read(byte[] b, int o, int l) throws IOException { if (left == 0) meta(); int r = in.read(b, o, Math.min(l, left)); if (r > 0) left -= r; return r; }
     }
 
     /** Ogranicza strumień do zadanej liczby bajtów (dla przewijania utworów). */
@@ -157,7 +177,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -186,7 +206,7 @@ public class MainActivity extends Activity {
                         c.setConnectTimeout(15000);
                         c.setReadTimeout(30000);
                         c.setRequestProperty("User-Agent", "KillYourEars/1.0");
-                        c.setRequestProperty("Icy-MetaData", "0");
+                        c.setRequestProperty("Icy-MetaData", "1");
                         int code = c.getResponseCode();
                         if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
                             target = new java.net.URL(new java.net.URL(target), c.getHeaderField("Location")).toString();
@@ -200,7 +220,9 @@ public class MainActivity extends Activity {
                     String ct = c.getContentType();
                     if (ct == null || ct.isEmpty() || ct.startsWith("text/html")) ct = "audio/mpeg";
                     if (ct.contains(";")) ct = ct.substring(0, ct.indexOf(';')).trim();
-                    InputStream in = c.getInputStream();
+                    InputStream in = new java.io.BufferedInputStream(c.getInputStream(), 65536);
+                    icyTitle = ""; String nm = c.getHeaderField("icy-name"); icyName = nm == null ? "" : nm;
+                    try { String mi = c.getHeaderField("icy-metaint"); if (mi != null) in = new Icy(in, Integer.parseInt(mi.trim())); } catch (Exception e) { }
                     return new WebResourceResponse(ct, null, 200, "OK", h, in);
                 } catch (Exception e) {
                     return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", h, null);
