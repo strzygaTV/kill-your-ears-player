@@ -136,8 +136,8 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 .cn.ok{color:var(--grn)}.cn.wait{color:var(--amb)}.cn.err{color:var(--red)}
 #msg{overflow:hidden;text-overflow:ellipsis}
 /* dialogs */
-.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:start center;padding-top:10vh;z-index:50}
-.dlg{width:min(520px,92vw);background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 40px #000a}
+.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:start center;padding:10vh 0 24px;z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dlg{max-height:calc(100dvh - 10vh - 24px);overflow-y:auto;width:min(520px,92vw);background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 40px #000a}
 .dlg h3{margin:0;font-size:14px}
 .dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .dlg .act{display:flex;justify-content:flex-end;gap:6px}
@@ -161,6 +161,7 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
  .lcd{flex:1 1 100%;min-width:0;justify-content:center}.np{flex:1 1 100%;min-width:0}.vol{flex:1 1 100%;display:flex;align-items:center;gap:8px}.vol input{flex:1;min-width:0}.met{flex:1 1 100%;width:auto}
  .sb{height:auto;min-height:24px;flex-wrap:wrap;gap:4px 12px;padding:6px 10px;font-size:12px;white-space:normal;line-height:1.35}.sb>span{min-width:0;overflow-wrap:anywhere}#msg{flex:1 1 100%;order:3}.sb .cn{margin-left:auto}#syncS{order:4;margin-left:0!important;height:32px!important;font-size:12px!important}#buf:empty{display:none}
  .side button,.pnl button{min-height:38px}
+ .ov{padding:8px 0 16px}.dlg .act{flex-wrap:wrap}.dlg .act button{min-height:42px}.dlg{max-height:calc(100dvh - 24px)}.dlg h3{order:-2}#qrScan{order:-1;min-height:48px;font-size:15px;font-weight:700;background:var(--ac);color:var(--on);border:0}#qrBox{justify-self:center}.dlg div:has(>#qrBox){grid-template-columns:1fr!important}
  .dd{max-width:calc(100vw - 8px);max-height:75vh;overflow:auto}.dd button{height:38px;font-size:14px}
 }
 </style>
