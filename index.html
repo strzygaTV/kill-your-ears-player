@@ -329,6 +329,7 @@ $('quick').onclick=e=>{const b=e.target.closest('button');if(b)loadStations(QUIC
 $('rf').onsubmit=e=>{e.preventDefault();const q=$('rq').value.trim(),c=$('rc').value,t=$('rt').value;
  const p=new URLSearchParams({order:'clickcount',reverse:'true',hidebroken:'true',limit:'200'});if(q)p.set('name',q);if(c)p.set('countrycode',c);if(t)p.set('tag',t);
  loadStations('/json/stations/search?'+p,[q,c,t].filter(Boolean).join(' · ')||'Wszystkie stacje')};
+let rqT=0;$('rq').addEventListener('input',()=>{clearTimeout(rqT);const v=$('rq').value.trim();if(v.length===1)return;rqT=setTimeout(()=>$('rf').requestSubmit(),450)});$('rc').addEventListener('change',()=>$('rf').requestSubmit());$('rt').addEventListener('change',()=>$('rf').requestSubmit());
 const isMine=id=>S.mine.some(m=>m.id===id);
 function toggleMine(st){if(!st)return;if(isMine(st.id))S.mine=S.mine.filter(m=>m.id!==st.id);else S.mine.push(st);store.set('mine',S.mine);renderMine();render()}
 function renderMine(){
