@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.provider.DocumentsContract;
+import java.util.ArrayList;
+import org.json.JSONObject;
 import android.webkit.PermissionRequest;
 import android.graphics.Color;
 import android.net.Uri;
@@ -23,6 +27,8 @@ public class MainActivity extends Activity {
     private static final String URL = "https://strzygatv.github.io/kill-your-ears-player/#radio";
     private static final String OFFLINE = "file:///android_asset/index.html#pliki";
     private static final int PICK = 41;
+    private static final int TREE = 43;
+    private static final String AUD = "(?i).*\\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|webm)$";
     private WebView web;
     private ValueCallback<Uri[]> pending;
     private PermissionRequest camReq;
@@ -72,12 +78,20 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (pending != null) pending.onReceiveValue(null);
                 pending = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("audio/*");
-                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                try { startActivityForResult(Intent.createChooser(i, "Wybierz pliki audio"), PICK); }
-                catch (Exception e) { pending = null; return false; }
+                int mode = p.getMode();
+                boolean folder = mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE;
+                try {
+                    if (folder) {
+                        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE);
+                    } else {
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("*/*");
+                        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{ "audio/*", "application/ogg", "application/x-flac", "application/octet-stream" });
+                        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        startActivityForResult(i, PICK);
+                    }
+                } catch (Exception e) { pending = null; return false; }
                 return true;
             }
         });
@@ -87,8 +101,43 @@ public class MainActivity extends Activity {
         else web.loadUrl(URL);
     }
 
+    /** Przechodzi folder (z podfolderami) i zbiera pliki audio; ścieżki przekazuje stronie do drzewa folderów. */
+    private void scanTree(Uri tree, ArrayList<Uri> out, JSONObject paths, String docId, String rel, int depth) {
+        if (depth > 8 || out.size() >= 4000) return;
+        Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        String[] cols = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE };
+        try (Cursor c = getContentResolver().query(kids, cols, null, null, null)) {
+            while (c != null && c.moveToNext()) {
+                String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
+                long size = c.isNull(3) ? -1 : c.getLong(3);
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) scanTree(tree, out, paths, id, rel + "/" + name, depth + 1);
+                else if (name != null && ((mime != null && mime.startsWith("audio/")) || name.matches(AUD))) {
+                    out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id));
+                    try { paths.put(name + "|" + size, rel + "/" + name); } catch (Exception e) { }
+                }
+            }
+        } catch (Exception e) { }
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
+        if (req == TREE && pending != null) {
+            final ValueCallback<Uri[]> cb = pending; pending = null;
+            if (res != RESULT_OK || data == null || data.getData() == null) { cb.onReceiveValue(null); return; }
+            final Uri tree = data.getData();
+            try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { }
+            new Thread(() -> {
+                ArrayList<Uri> out = new ArrayList<>(); JSONObject paths = new JSONObject();
+                String root = DocumentsContract.getTreeDocumentId(tree);
+                String rootName = root.contains(":") ? root.substring(root.lastIndexOf(':') + 1) : root;
+                if (rootName.isEmpty()) rootName = "Muzyka";
+                if (rootName.contains("/")) rootName = rootName.substring(rootName.lastIndexOf('/') + 1);
+                scanTree(tree, out, paths, root, rootName, 0);
+                final String js = "window.__kyeDirs=" + paths.toString() + ";";
+                runOnUiThread(() -> web.evaluateJavascript(js, v -> cb.onReceiveValue(out.isEmpty() ? null : out.toArray(new Uri[0]))));
+            }).start();
+            return;
+        }
         if (req != PICK || pending == null) { super.onActivityResult(req, res, data); return; }
         Uri[] out = null;
         if (res == RESULT_OK && data != null) {

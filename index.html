@@ -219,6 +219,7 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
     <ul class="tree" id="tree"></ul>
     <h4>Ulubione utwory</h4>
     <div id="favT"></div>
+    <p class="note">Na telefonie: „Dodaj folder…” → wybierz folder z muzyką i „Użyj tego folderu”. W „Dodaj pliki…” przytrzymaj plik, żeby zaznaczyć kilka.</p>
     <p class="note">Gra MP3, OGG, FLAC, WAV, Opus, M4A/AAC. Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
    </div>
    <div class="pb hide" id="pR">
@@ -388,6 +389,7 @@ function probeNext(){if(probing||!probeQ.length)return;probing=true;const it=pro
  const done=()=>{probe.onloadedmetadata=probe.onerror=null;probing=false;later();probeNext()};
  probe.onloadedmetadata=()=>{it.dur=probe.duration;done()};probe.onerror=done;probe.src=it.url}
 async function addFiles(list){
+ const KD=window.__kyeDirs;if(KD){for(const f of list){const pth=KD[f.name+'|'+f.size];if(pth&&!f.webkitRelativePath)try{Object.defineProperty(f,'_p',{value:pth})}catch(e){}}window.__kyeDirs=null}
  const fs=[...list].filter(f=>AUD.test(f.name)||/^audio\//.test(f.type));
  if(!fs.length){msg('Brak plików audio w wyborze');return}
  const P=f=>f.webkitRelativePath||f._p||f.name;
