@@ -43,7 +43,7 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || V="1.0.${GITHUB_RUN_NUMBER}"
           export APP_VERSION="$V" APP_CODE="${GITHUB_RUN_NUMBER}"
-          cp index.html android/app/src/main/assets/index.html
+          mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
           gradle -p android assembleRelease --no-daemon
           cp android/app/build/outputs/apk/release/app-release.apk "KillYourEars-${V}.apk"
       - uses: actions/upload-artifact@v4
