@@ -138,7 +138,8 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 /* dialogs */
 .ov{position:fixed;inset:0;background:#0009;display:grid;place-items:start center;padding:10vh 0 24px;z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .dlg{max-height:calc(100dvh - 10vh - 24px);overflow-y:auto;width:min(520px,92vw);background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 40px #000a}
-.dlg h3{margin:0;font-size:14px}
+.dlg h3{margin:0;font-size:14px;padding-right:40px}
+.dx{position:sticky;top:0;justify-self:end;width:34px;height:34px;margin-bottom:-42px;padding:0;font-size:16px;z-index:3;order:-3}
 .dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .dlg .act{display:flex;justify-content:flex-end;gap:6px}
 .pal{max-height:320px;overflow:auto;display:grid;gap:1px}
@@ -563,9 +564,12 @@ $('bShuf').onclick=()=>{C.shuf=!C.shuf;applyCfg()};$('bRep').onclick=()=>{C.rep=
 $('vol').oninput=e=>{C.vol=+e.target.value;C.mute=false;applyCfg()};
 
 /* ---------- dialogs ---------- */
-function dialog(html,onReady){const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;document.body.append(ov);
- const close=()=>{ov.remove();document.removeEventListener('keydown',k,true);if(ov._onclose)ov._onclose()};const k=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',k,true);
- ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);onReady&&onReady(ov.firstChild,close,ov);return close}
+let popIgnore=false,backT=0;const dlgSt=()=>history.state&&history.state.kyeDlg;
+addEventListener('popstate',()=>{if(popIgnore){popIgnore=false;return}const o=[...document.querySelectorAll('.ov')].pop();if(o&&o._close){o._popped=true;o._close();if(document.querySelector('.ov'))try{history.pushState({kyeDlg:1},'')}catch(e){}}});
+function dialog(html,onReady){const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><button class="dx" data-close aria-label="Zamknij" title="Zamknij">✕</button>${html}</div>`;document.body.append(ov);
+ clearTimeout(backT);try{if(!dlgSt())history.pushState({kyeDlg:1},'')}catch(e){}
+ const close=()=>{if(!ov.isConnected)return;ov.remove();if(!ov._popped&&!document.querySelector('.ov')){clearTimeout(backT);backT=setTimeout(()=>{if(!document.querySelector('.ov')&&dlgSt()){popIgnore=true;history.back()}},120)}document.removeEventListener('keydown',k,true);if(ov._onclose)ov._onclose()};const k=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',k,true);
+ ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);ov._close=close;onReady&&onReady(ov.firstChild,close,ov);return close}
 function addStation(){dialog(`<h3>Dodaj stację…</h3><input id="dsU" placeholder="Adres strumienia, np. https://stream.example.com/live.mp3" aria-label="Adres URL"><div class="row2"><input id="dsN" placeholder="Nazwa stacji" aria-label="Nazwa"><input id="dsG" placeholder="Gatunek" aria-label="Gatunek"></div><p class="note">Wklej bezpośredni adres strumienia (MP3, AAC, OGG). Linki .pls i .m3u otwórz w notatniku i skopiuj z nich adres.</p><div class="act"><button data-close>Anuluj</button><button class="on" id="dsOk">Dodaj i słuchaj</button></div>`,(d,close)=>{
  d.querySelector('#dsU').focus();d.querySelector('#dsOk').onclick=()=>{const u=d.querySelector('#dsU').value.trim();if(!/^https?:\/\/./.test(u)){d.querySelector('#dsU').focus();msg('Podaj adres zaczynający się od http:// lub https://');return}
   const st={id:'u-'+Date.now(),name:d.querySelector('#dsN').value.trim()||u.replace(/^https?:\/\//,'').split('/')[0],url:u,tags:d.querySelector('#dsG').value.trim(),custom:true,codec:'',br:0};
@@ -860,7 +864,7 @@ async function drawQR(el){try{if(!window.qrcode)await loadJs('https://cdn.jsdeli
 function applyPair(text){const m=String(text).match(/#sync=([^.&\s]+)\.?([^&\s]*)/);if(!m)return false;store.set('ghtoken',decodeURIComponent(m[1]));store.set('gistId',decodeURIComponent(m[2]||''));msg('Połączono z drugim urządzeniem, synchronizuję…');syncNow(false);return true}
 function checkPairHash(){if(/^#sync=/.test(location.hash)){applyPair(location.hash);history.replaceState(null,'','#radio');return true}return false}
 addEventListener('hashchange',checkPairHash);
-async function scanQR(){let stream=null,stop=false;const close=dialog(`<h3>Skanuj kod QR z komputera</h3><video id="qv" playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:4px"></video><p class="note" id="qn">Skieruj aparat na kod QR wyświetlony na komputerze (Synchronizacja ulubionych).</p><div class="act"><button data-close>Anuluj</button></div>`,(d,cl,ov)=>{ov._onclose=()=>{stop=true;stream&&stream.getTracks().forEach(t=>t.stop())}});
+async function scanQR(){let stream=null,stop=false;const close=dialog(`<h3>Skanuj kod QR z komputera</h3><video id="qv" playsinline muted style="width:100%;max-height:45vh;background:#000;border-radius:4px"></video><p class="note" id="qn">Skieruj aparat na kod QR wyświetlony na komputerze (Synchronizacja ulubionych).</p><div class="act"><button data-close class="on" style="min-width:120px">Zamknij</button></div>`,(d,cl,ov)=>{ov._onclose=()=>{stop=true;stream&&stream.getTracks().forEach(t=>t.stop())}});
  const v=$('qv'),n=$('qn');
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});v.srcObject=stream;await v.play()}catch(e){n.textContent='Brak dostępu do aparatu. Zezwól aplikacji na aparat albo zeskanuj kod zwykłym aparatem telefonu.';return}
  let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
