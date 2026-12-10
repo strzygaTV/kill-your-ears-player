@@ -223,7 +223,7 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
     <ul class="tree" id="tree"></ul>
     <h4>Ulubione utwory</h4>
     <div id="favT"></div>
-    <p class="note">Na telefonie: „Dodaj folder…” → wybierz folder z muzyką i „Użyj tego folderu”. W „Dodaj pliki…” przytrzymaj plik, żeby zaznaczyć kilka.</p>
+    <p class="note">Na telefonie: „Dodaj folder…” pokazuje wszystkie foldery z muzyką w telefonie. Zaznacz, co chcesz, i „Dodaj zaznaczone”.</p>
     <p class="note">Gra MP3, OGG, FLAC, WAV, Opus, M4A/AAC. Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
    </div>
    <div class="pb hide" id="pR">
@@ -286,7 +286,7 @@ const S={tab:'files',files:[],stations:[],mine:store.get('mine',[]),src:null,cur
 let uid=1;
 
 /* ---------- audio graph ---------- */
-const fa=new Audio();fa.preload='auto';
+const fa=new Audio();fa.preload='auto';fa.crossOrigin='anonymous';
 const raC=new Audio();raC.crossOrigin='anonymous';raC.preload='none';
 const raP=new Audio();raP.preload='none';
 let ctx,eq={},pan,gain,anL,anR,anS,pre,G=[];
@@ -363,7 +363,7 @@ async function readTags(f){
    const v=hd[3],sz=syn(hd,6);tagEnd=10+sz+(hd[5]&0x10?10:0);
    const b=new Uint8Array(await f.slice(0,Math.min(10+sz,6291456)).arrayBuffer());let p=10;
    if(hd[5]&0x40)p+=v===4?syn(b,10):(((b[10]<<24)|(b[11]<<16)|(b[12]<<8)|b[13])+4);
-   const want=v===2?{TT2:'title',TP1:'artist',TAL:'album',TYE:'year',PIC:'pic'}:{TIT2:'title',TPE1:'artist',TALB:'album',TYER:'year',TDRC:'year',APIC:'pic'};
+   const want=v===2?{TT2:'title',TP1:'artist',TAL:'album',TYE:'year',TRK:'trk',PIC:'pic'}:{TIT2:'title',TPE1:'artist',TALB:'album',TYER:'year',TDRC:'year',TRCK:'trk',APIC:'pic'};
    while(p+(v===2?6:10)<b.length){
     let id,fs,hl;
     if(v===2){id=String.fromCharCode(b[p],b[p+1],b[p+2]);fs=(b[p+3]<<16)|(b[p+4]<<8)|b[p+5];hl=6}
@@ -399,12 +399,41 @@ async function addFiles(list){
  const P=f=>f.webkitRelativePath||f._p||f.name;
  fs.sort((a,b)=>P(a).localeCompare(P(b),'pl',{numeric:true}));
  msg('Wczytuję '+fs.length+' plików…');
- for(const f of fs){const t=await readTags(f);const path=P(f);const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
-  const it={id:uid++,file:f,url:URL.createObjectURL(f),title:t.title,artist:t.artist||'',album:t.album||'',year:t.year||'',pic:t.pic,sr:t.sr,dir,dur:NaN,ext:(f.name.match(/\.([^.]+)$/)||[,''])[1].toUpperCase(),size:f.size,col:hue(dir||t.album||t.artist)};
-  S.files.push(it);probeQ.push(it)}
- setTab('files');renderTree();probeNext();msg('Dodano '+fs.length+' plików');S.files.forEach(f=>wantCover(f));
+ let nn=0;for(const f of fs){if(f.nid&&S.files.some(x=>x.nid===f.nid))continue;nn++;const t=f.meta||await readTags(f);const path=P(f);const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
+  const it={id:uid++,file:f,url:f.u||URL.createObjectURL(f),title:t.title,artist:t.artist||'',album:t.album||'',year:t.year||'',trk:+t.trk||0,nid:f.nid,pic:t.pic,sr:t.sr,dir,dur:f.dur||NaN,ext:(f.name.match(/\.([^.]+)$/)||[,''])[1].toUpperCase(),size:f.size,col:hue(dir||t.album||t.artist)};
+  S.files.push(it);if(!f.dur)probeQ.push(it)}
+ setTab('files');renderTree();probeNext();msg('Dodano '+nn+' plików');S.files.forEach(f=>wantCover(f));
 }
-$('addF').onclick=()=>$('inF').click();$('addD').onclick=()=>$('inD').click();
+$('addF').onclick=()=>$('inF').click();$('addD').onclick=()=>addFolder();
+/* ---------- biblioteka telefonu (aplikacja Android) ---------- */
+const NAT=window.KyeNative&&/KyeLib\//.test(navigator.userAgent)?window.KyeNative:null;
+class NFile{constructor(o){this.nid=o.i;this.name=o.n;this.size=o.s;this.type='';this.u='https://kye.proxy/m?id='+o.i;this._p=(o.p?o.p+'/':'')+o.n;this.dur=o.d>0?o.d/1000:0;
+ const n=o.n.replace(/\.[^.]+$/,'').replace(/_/g,' '),m=n.match(/^(?:\d+[\s.-]+)?(.+?)\s+-\s+(.+)$/),bad=v=>!v||/^<unknown>$/i.test(v);
+ this.meta={title:!bad(o.t)?o.t:m?m[2]:n,artist:!bad(o.a)?o.a:m?m[1]:'',album:!bad(o.l)?o.l:'',year:o.y>0?String(o.y):'',trk:o.k||0}}
+ slice(a,b){const u=this.u+'&a='+a+'&b='+b;return{arrayBuffer:()=>fetch(u).then(r=>r.arrayBuffer())}}
+ arrayBuffer(){return fetch(this.u).then(r=>r.arrayBuffer())}}
+function addFolder(){if(NAT)phoneLib();else $('inD').click()}
+function sysFolder(){if(window.KyeNative&&KyeNative.wantFolder)KyeNative.wantFolder();$('inD').click()}
+function natLib(){return new Promise(res=>{window.__kyeLib=a=>{window.__kyeLib=null;res(a)};NAT.library()})}
+function libAdd(lib,sel){const on=it=>{let p=it.p;if(sel.has('f:'+it.i))return true;while(true){if(sel.has('d:'+p))return true;if(!p)return false;p=p.includes('/')?p.slice(0,p.lastIndexOf('/')):''}};
+ const fs=lib.filter(on).map(o=>new NFile(o));if(fs.length)addFiles(fs);else msg('Nic nie zaznaczono')}
+async function phoneLib(){msg('Czytam muzykę z telefonu…');const lib=await natLib();
+ if(!lib){msg('Brak zgody na dostęp do muzyki');dialog(`<h3>Muzyka na telefonie</h3><p class="note">Aplikacja nie dostała zgody na odczyt muzyki. Zezwól w Ustawieniach telefonu → Aplikacje → KILL YOUR EARS → Uprawnienia → Muzyka i audio, albo wybierz folder ręcznie.</p><div class="act"><button id="lbSys">Wybierz folder w menedżerze plików…</button><button data-close class="on">Zamknij</button></div>`,(d,close)=>{d.querySelector('#lbSys').onclick=()=>{close();sysFolder()}});return}
+ const kids=new Map(),cnt=new Map(),files=new Map();const add=(m,k,v)=>{if(!m.has(k))m.set(k,[]);v!==undefined&&m.get(k).push(v)};
+ for(const it of lib){let p=it.p||'';add(files,p,it);let c=p;while(true){cnt.set(c,(cnt.get(c)||0)+1);if(!c)break;const up=c.includes('/')?c.slice(0,c.lastIndexOf('/')):'';add(kids,up);if(!kids.get(up).includes(c))kids.get(up).push(c);c=up}}
+ const sel=new Set(store.get('libSel',[])),open=new Set(['']);const nm=p=>p.split('/').pop()||'Pamięć telefonu',cmp=(a,b)=>a.localeCompare(b,'pl',{numeric:true});
+ const anc=k=>{if(k.startsWith('f:')){const it=lib.find(x=>'f:'+x.i===k);k='d:'+(it?it.p:'')}else{const p=k.slice(2);if(!p)return false;k='d:'+(p.includes('/')?p.slice(0,p.lastIndexOf('/')):'')}let p=k.slice(2);while(true){if(sel.has('d:'+p))return true;if(!p)return false;p=p.includes('/')?p.slice(0,p.lastIndexOf('/')):''}};
+ dialog(`<h3>Muzyka na telefonie</h3><p class="note" style="margin:0 0 6px">Zaznacz foldery albo pojedyncze utwory. Strzałka ▸ otwiera folder. Zaznaczenie zostaje zapamiętane na następne uruchomienie.</p><div id="lbT" style="max-height:55vh;overflow:auto;border:1px solid var(--ln);border-radius:4px;background:var(--bg)"></div><div class="act" style="flex-wrap:wrap"><button id="lbSys">Inny folder (menedżer plików)…</button><button data-close>Anuluj</button><button class="on" id="lbOk">Dodaj zaznaczone</button></div>`,(d,close)=>{
+  const T=d.querySelector('#lbT');
+  const row=(key,label,depth,count,isDir,path)=>{const inh=anc(key),ck=inh||sel.has(key);return`<div class="lbr" style="display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px 0 ${6+depth*16}px;border-bottom:1px solid var(--ln)">${isDir?`<button data-tg="${esc(path)}" style="width:30px;height:30px;padding:0;flex:none">${open.has(path)?'▾':'▸'}</button>`:'<span style="width:30px;flex:none;text-align:center;opacity:.6">♪</span>'}<label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-k="${esc(key)}" ${ck?'checked':''} ${inh?'disabled':''} style="width:20px;height:20px;flex:none"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isDir?'📁 ':''}${esc(label)}</span>${count?`<i style="margin-left:auto;opacity:.6;font-style:normal">${count}</i>`:''}</label></div>`};
+  const draw=()=>{let h='';const walk=(p,dep)=>{h+=row('d:'+p,nm(p),dep,cnt.get(p),true,p);if(!open.has(p))return;for(const c of (kids.get(p)||[]).slice().sort(cmp))walk(c,dep+1);for(const it of (files.get(p)||[]).slice().sort((a,b)=>cmp(a.n,b.n)))h+=row('f:'+it.i,it.n,dep+1,0,false)};walk('',0);T.innerHTML=h;
+   d.querySelector('#lbOk').textContent='Dodaj zaznaczone ('+lib.filter(it=>sel.has('f:'+it.i)||anc('f:'+it.i)).length+')'};
+  T.onclick=e=>{const b=e.target.closest('[data-tg]');if(b){const p=b.dataset.tg;open.has(p)?open.delete(p):open.add(p);draw()}};
+  T.onchange=e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?sel.add(k):sel.delete(k);if(e.target.checked&&k.startsWith('d:')){const p=k.slice(2);for(const x of [...sel])if(x!==k&&(x.startsWith('d:'+p+'/')||(x.startsWith('f:')&&anc(x))))sel.delete(x)}draw()};
+  if((kids.get('')||[]).length===1&&!(files.get('')||[]).length){let p=kids.get('')[0];open.add(p);while((kids.get(p)||[]).length===1&&!(files.get(p)||[]).length){p=kids.get(p)[0];open.add(p)}}
+  draw();d.querySelector('#lbSys').onclick=()=>{close();sysFolder()};
+  d.querySelector('#lbOk').onclick=()=>{store.set('libSel',[...sel]);close();libAdd(lib,sel)}})}
+if(NAT&&store.get('libSel',[]).length)setTimeout(async()=>{const lib=await natLib();if(lib)libAdd(lib,new Set(store.get('libSel',[])))},600);
 $('inF').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('inD').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 async function walk(en,out){
  if(en.isFile)await new Promise(r=>en.file(f=>{try{Object.defineProperty(f,'_p',{value:en.fullPath.replace(/^\//,'')})}catch(e){}out.push(f);r()},r));
@@ -422,12 +451,16 @@ function renderTree(){
 $('tree').onclick=e=>{const li=e.target.closest('li[data-p]');if(!li)return;S.folder=li.dataset.p;renderTree();setTab('files')};
 
 /* ---------- list ---------- */
-const SORTS={files:[['order','Kolejność'],['title','Tytuł'],['artist','Wykonawca'],['album','Album'],['dur','Długość']],radio:[['order','Popularność'],['name','Nazwa'],['br','Bitrate'],['votes','Głosy'],['cc','Kraj']]};
+const SORTS={files:[['order','Kolejność'],['artist','Wykonawca → album'],['album','Album'],['dir','Katalog'],['title','Tytuł'],['dur','Długość']],radio:[['order','Popularność'],['name','Nazwa'],['br','Bitrate'],['votes','Głosy'],['cc','Kraj']]};
 function visible(){
  const q=$('flt').value.trim().toLowerCase(),k=$('sort').value;
  let a=S.tab==='files'?S.files.filter(f=>!S.folder||(S.folder==='★'?isFavT(f):f.dir===S.folder||f.dir.startsWith(S.folder+'/'))):S.stations.slice();
  if(q)a=a.filter(r=>(S.tab==='files'?[r.title,r.artist,r.album,r.dir]:[r.name,r.tags,r.country]).join(' ').toLowerCase().includes(q));
- if(k&&k!=='order'){const num=k==='dur'||k==='br'||k==='votes';a.sort((x,y)=>num?(y[k]||0)-(x[k]||0):String(x[k]||'').localeCompare(String(y[k]||''),'pl',{numeric:true}))}
+ const lc=(x,y)=>String(x||'').localeCompare(String(y||''),'pl',{numeric:true,sensitivity:'base'}),fn=f=>(f.file&&f.file.name)||'',tr=(x,y)=>(x.trk||999)-(y.trk||999)||lc(fn(x),fn(y));
+ if(S.tab==='files'&&k==='artist')a.sort((x,y)=>(!x.artist)-(!y.artist)||lc(x.artist,y.artist)||lc(x.album,y.album)||tr(x,y));
+ else if(S.tab==='files'&&k==='album')a.sort((x,y)=>(!x.album)-(!y.album)||lc(x.album,y.album)||lc(x.artist,y.artist)||tr(x,y));
+ else if(S.tab==='files'&&k==='dir')a.sort((x,y)=>lc(x.dir,y.dir)||lc(fn(x),fn(y)));
+ else if(k&&k!=='order'){const num=k==='dur'||k==='br'||k==='votes';a.sort((x,y)=>num?(y[k]||0)-(x[k]||0):String(x[k]||'').localeCompare(String(y[k]||''),'pl',{numeric:true}))}
  return a;
 }
 function render(){
@@ -470,7 +503,9 @@ async function playFile(it){
  halt();S.src='file';S.cur=it.id;S.el=fa;S.meta='';peaks=it.peaks||null;if(fa.src!==it.url)fa.src=it.url;
  const kb=it.dur?Math.round(it.size*8/it.dur/1000):0;
  $('fmt').textContent=[it.ext,kb?kb+' kb/s':'',it.sr?(it.sr/1000).toLocaleString('pl-PL',{maximumFractionDigits:1})+' kHz':''].filter(Boolean).join(', ');$('buf').textContent='';
- info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic||it.cover);if(!it.pic&&!it.cover)wantCover(it,true);
+ info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic||it.cover);
+ if(it.nid&&!it._tg){it._tg=1;readTags(it.file).then(t=>{if(t.sr)it.sr=t.sr;if(t.pic){it.pic=t.pic;if(S.cur===it.id)info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · '),it.pic)}else if(!it.cover)wantCover(it,true)})}
+ else if(!it.pic&&!it.cover)wantCover(it,true);
  try{await fa.play();setMode('play');conn('');msg('Odtwarzam: '+it.title)}catch(e){setMode('stop');msg('Nie mogę odtworzyć: '+it.file.name)}
  render();renderMine();waveFor(it);
 }
@@ -583,7 +618,7 @@ document.querySelector('.keys').onclick=e=>{const b=e.target.closest('button');i
 
 /* ---------- menus & palette ---------- */
 const CMDS=()=>[
- {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},{g:'plik',n:'Skanuj kod QR z komputera',a:scanQR},
+ {g:'plik',n:'Dodaj folder…',a:addFolder},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},{g:'plik',n:'Skanuj kod QR z komputera',a:scanQR},
  {g:'odtw',n:S.mode==='play'?'Pauza':'Odtwarzaj',k:'Spacja',a:toggle},{g:'odtw',n:'Stop',a:stop},{g:'odtw',n:'Następny',k:'Ctrl+→',a:()=>next(false)},{g:'odtw',n:'Poprzedni',k:'Ctrl+←',a:prev},
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),

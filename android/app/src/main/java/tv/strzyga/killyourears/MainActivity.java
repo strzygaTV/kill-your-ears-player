@@ -9,6 +9,13 @@ import android.provider.DocumentsContract;
 import java.util.ArrayList;
 import org.json.JSONObject;
 import android.webkit.PermissionRequest;
+import android.webkit.JavascriptInterface;
+import android.provider.MediaStore;
+import android.content.ContentUris;
+import android.os.Build;
+import org.json.JSONArray;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -38,6 +45,89 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> pending;
     private PermissionRequest camReq;
     private static final int CAM = 42;
+    private static final int LIB = 44;
+    private volatile boolean forceFolder = false;
+
+    /** Most dla strony: wybór folderu i biblioteka muzyki z telefonu. */
+    public class Bridge {
+        @JavascriptInterface public void wantFolder() { forceFolder = true; }
+        @JavascriptInterface public void library() { runOnUiThread(() -> {
+            String perm = Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : Manifest.permission.READ_EXTERNAL_STORAGE;
+            if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) loadLibrary();
+            else requestPermissions(new String[]{ perm }, LIB);
+        }); }
+        @JavascriptInterface public int version() { return 6; }
+    }
+
+    private void loadLibrary() {
+        new Thread(() -> {
+            JSONArray a = new JSONArray();
+            boolean rel = Build.VERSION.SDK_INT >= 29;
+            String[] cols = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.SIZE,
+                MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.YEAR, MediaStore.Audio.Media.TRACK,
+                rel ? MediaStore.Audio.Media.RELATIVE_PATH : MediaStore.Audio.Media.DATA };
+            try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, null, null, null)) {
+                while (c != null && c.moveToNext()) {
+                    String name = c.getString(1);
+                    if (name == null) continue;
+                    String path = c.getString(9);
+                    if (path == null) path = "";
+                    if (!rel) { int k = path.lastIndexOf('/'); path = k > 0 ? path.substring(0, k) : ""; path = path.replaceFirst("^/storage/emulated/0/?", "").replaceFirst("^/storage/[^/]+/?", "Karta SD/"); }
+                    path = path.replaceAll("/+$", "");
+                    JSONObject o = new JSONObject();
+                    o.put("i", c.getLong(0)); o.put("n", name); o.put("s", c.getLong(2)); o.put("p", path);
+                    o.put("t", c.getString(3)); o.put("a", c.getString(4)); o.put("l", c.getString(5));
+                    o.put("d", c.getLong(6)); o.put("y", c.getInt(7)); o.put("k", c.getInt(8) % 1000);
+                    a.put(o);
+                }
+            } catch (Exception e) { }
+            final String js = "window.__kyeLib&&window.__kyeLib(" + a.toString() + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        }).start();
+    }
+
+    /** Ogranicza strumień do zadanej liczby bajtów (dla przewijania utworów). */
+    static class Limit extends FilterInputStream {
+        long left;
+        Limit(java.io.InputStream in, long n) { super(in); left = n; }
+        @Override public int read() throws IOException { if (left <= 0) return -1; int b = super.read(); if (b >= 0) left--; return b; }
+        @Override public int read(byte[] b, int o, int l) throws IOException { if (left <= 0) return -1; int r = super.read(b, o, (int) Math.min(l, left)); if (r > 0) left -= r; return r; }
+    }
+
+    private WebResourceResponse localTrack(Uri u, WebResourceRequest r, Map<String, String> h) {
+        try {
+            long id = Long.parseLong(u.getQueryParameter("id"));
+            Uri cu = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+            long total;
+            try (android.content.res.AssetFileDescriptor fd = getContentResolver().openAssetFileDescriptor(cu, "r")) { total = fd.getLength(); }
+            String mime = getContentResolver().getType(cu);
+            if (mime == null) mime = "audio/mpeg";
+            long a = 0, b = total - 1;
+            String qa = u.getQueryParameter("a"), qb = u.getQueryParameter("b");
+            boolean partial = false;
+            if (qa != null) { a = Long.parseLong(qa); if (qb != null) b = Math.min(total - 1, Long.parseLong(qb) - 1); mime = "application/octet-stream"; }
+            else {
+                String rg = null;
+                for (Map.Entry<String, String> e : r.getRequestHeaders().entrySet()) if ("range".equalsIgnoreCase(e.getKey())) rg = e.getValue();
+                if (rg != null && rg.startsWith("bytes=")) {
+                    String[] p = rg.substring(6).split("-", 2);
+                    if (!p[0].isEmpty()) a = Long.parseLong(p[0].trim());
+                    if (p.length > 1 && !p[1].trim().isEmpty()) b = Math.min(total - 1, Long.parseLong(p[1].trim()));
+                    partial = true;
+                }
+            }
+            if (a > b) { a = Math.max(0, b); }
+            java.io.InputStream in = getContentResolver().openInputStream(cu);
+            long sk = a; while (sk > 0) { long n = in.skip(sk); if (n <= 0) break; sk -= n; }
+            h.put("Accept-Ranges", "bytes");
+            h.put("Content-Length", String.valueOf(b - a + 1));
+            if (partial) h.put("Content-Range", "bytes " + a + "-" + b + "/" + total);
+            return new WebResourceResponse(mime, null, partial ? 206 : 200, partial ? "Partial Content" : "OK", h, new Limit(in, b - a + 1));
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, null);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -55,7 +145,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -74,6 +164,7 @@ public class MainActivity extends Activity {
                 Map<String, String> h = new HashMap<>();
                 h.put("Access-Control-Allow-Origin", "*");
                 h.put("Cache-Control", "no-cache");
+                if ("/m".equals(u.getPath())) return localTrack(u, r, h);
                 try {
                     String target = u.getQueryParameter("u");
                     HttpURLConnection c = null;
@@ -108,6 +199,7 @@ public class MainActivity extends Activity {
                 if (r.isForMainFrame() && !r.getUrl().toString().startsWith("file:")) v.loadUrl(OFFLINE);
             }
         });
+        web.addJavascriptInterface(new Bridge(), "KyeNative");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest r) {
@@ -121,7 +213,8 @@ public class MainActivity extends Activity {
                 if (pending != null) pending.onReceiveValue(null);
                 pending = cb;
                 int mode = p.getMode();
-                boolean folder = mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE;
+                boolean folder = forceFolder || (mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE);
+                forceFolder = false;
                 try {
                     if (folder) {
                         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE);
@@ -201,6 +294,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == LIB) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) loadLibrary();
+            else web.evaluateJavascript("window.__kyeLib&&window.__kyeLib(null)", null);
+            return;
+        }
         if (req == CAM && camReq != null) {
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) camReq.grant(camReq.getResources()); else camReq.deny();
             camReq = null;
