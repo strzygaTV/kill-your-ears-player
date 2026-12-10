@@ -38,7 +38,8 @@ select option{background:var(--pn);color:var(--tx)}
 .app{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;height:calc(100vh / var(--z));padding:0 8px;gap:6px}
 /* menu */
 .mb{display:flex;gap:2px;align-items:center;height:26px;margin:0 -8px;padding:0 6px;background:var(--pn);border-bottom:1px solid var(--ln);position:relative;z-index:30}
-.mb>button{background:none;border:0;height:24px;padding:0 9px}
+.mb>button{background:none;border:0;height:24px;padding:0 9px;flex:none}
+.mb .brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb>button:hover,.mb>button.open{background:var(--bt)}
 .mb .brand{margin-left:auto;padding-left:10px;font-weight:700;letter-spacing:.5px;color:var(--dm);font-size:11px}
 .dd{position:absolute;min-width:230px;background:var(--pn);border:1px solid var(--ln);border-radius:5px;padding:4px;z-index:40;box-shadow:0 6px 20px #0008}
@@ -153,7 +154,10 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
  body{overflow:auto}.app{height:auto;min-height:calc(100vh / var(--z))}
  .main{grid-template-columns:1fr}.pnl.side{max-height:300px}
  .lanes{max-height:55vh}.deck{height:auto}.dk{flex-wrap:wrap;padding:14px 24px}
- .row canvas{width:80px}.lh{flex-wrap:wrap}.vz{height:150px}
+ .row canvas{width:80px}.lh{flex-wrap:wrap}
+ .mb{height:auto;min-height:40px;padding:0 4px}.mb>button{height:40px;padding:0 10px;font-size:14px}.mb .brand{display:none}#bInst{height:30px!important}
+ .vz{height:auto;display:flex;flex-direction:column}.vz canvas{position:relative;inset:auto;height:150px;display:block}.vzb{position:static;opacity:1;justify-content:flex-end;margin-bottom:4px;order:-1}.vzb button{height:32px;font-size:12px;padding:0 10px}
+ .dd{max-width:calc(100vw - 8px);max-height:75vh;overflow:auto}.dd button{height:38px;font-size:14px}
 }
 </style>
 </head>
@@ -585,7 +589,7 @@ function closeDD(){ddEl&&ddEl.remove();ddEl=null;document.querySelectorAll('.mb>
 $('mb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const was=b.classList.contains('open');closeDD();if(was)return;
  b.classList.add('open');const items=CMDS().filter(c=>c.g===b.dataset.m);ddEl=document.createElement('div');ddEl.className='dd';ddEl.setAttribute('role','menu');
  ddEl.innerHTML=items.map((c,i)=>c.h?`${i?'<hr>':''}<div class="h">${c.h}</div>`:`<button role="menuitem" data-i="${i}"><span>${esc(c.n.replace(/^(✓ )?(Skórka: |Rozmiar )/,'$1'))}</span>${c.k?`<kbd>${c.k}</kbd>`:''}</button>`).join('');
- ddEl.style.left=b.offsetLeft+'px';ddEl.style.top='26px';$('mb').append(ddEl);ddEl.querySelector('button')?.focus();
+ $('mb').append(ddEl);const mw=$('mb').clientWidth;ddEl.style.left=Math.max(4,Math.min(b.offsetLeft,mw-ddEl.offsetWidth-4))+'px';ddEl.style.top=$('mb').offsetHeight+'px';ddEl.querySelector('button')?.focus();
  ddEl.onclick=ev=>{const x=ev.target.closest('button[data-i]');if(!x)return;closeDD();items[+x.dataset.i].a()}});
 document.addEventListener('mousedown',e=>{if(ddEl&&!e.target.closest('.mb'))closeDD()});
 function palette(){const list=CMDS().filter(c=>!c.h);let f=list,ix=0;dialog(`<h3>Paleta poleceń</h3><input id="pq" placeholder="Wpisz polecenie…" aria-label="Polecenie"><div class="pal" id="pl"></div>`,(d,close)=>{
