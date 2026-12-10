@@ -297,10 +297,18 @@ const S={tab:'files',files:[],stations:[],mine:store.get('mine',[]),src:null,cur
 let uid=1;
 
 /* ---------- audio graph ---------- */
-const fa=new Audio();fa.preload='auto';fa.crossOrigin='anonymous';
+/* W aplikacji na Androida gra natywny silnik (stabilne radio, praca w tle, samochód). */
+const NE=!!(window.KyeNative&&KyeNative.nplay&&/KyeEngine\//.test(navigator.userAgent));
+function mkNEl(){return{_src:'',_pos:0,_t:0,_dur:NaN,_pl:false,_loaded:false,_item:null,_vol:1,onended:null,onerror:null,preload:'',crossOrigin:null,
+ get src(){return this._src},set src(v){this._src=v;this._pos=0;this._dur=NaN;this._loaded=false},
+ get currentTime(){return this._pl?this._pos+(performance.now()-this._t)/1000:this._pos},set currentTime(v){this._pos=v;this._t=performance.now();if(this._loaded)KyeNative.nseek(Math.round(v*1000))},
+ get duration(){return this._dur},get paused(){return!this._pl},get volume(){return this._vol},set volume(v){this._vol=v;try{KyeNative.nvol(v)}catch(e){}},
+ play(){if(!this._loaded){this._loaded=true;this._t=performance.now();KyeNative.nplay(JSON.stringify(this._item||{kind:'file',id:'f:'+this._src,uri:this._src,title:''}))}else KyeNative.nresume();return Promise.resolve()},
+ pause(){if(this._loaded)KyeNative.npause();this._pos=this.currentTime;this._pl=false},addEventListener(){},removeAttribute(){},load(){}}}
+const fa=NE?mkNEl():new Audio();if(!NE){fa.preload='auto';fa.crossOrigin='anonymous'}
 const raC=new Audio();raC.crossOrigin='anonymous';raC.preload='none';
 const raP=new Audio();raP.preload='none';
-let ctx,eq={},pan,gain,anL,anR,anS,pre,G=[];
+let ctx=NE?null:undefined,eq={},pan,gain,anL,anR,anS,pre,G=[];
 const BANDS=[31,62,125,250,500,1000,2000,4000,8000,16000],BL=['31','62','125','250','500','1k','2k','4k','8k','16k'];
 function initCtx(){
  if(ctx!==undefined)return;
@@ -324,6 +332,7 @@ function applyAudio(){
  const v=vlin();raP.volume=v;
  if(gain){gain.gain.value=v;fa.volume=1;raC.volume=1;eq.l.gain.value=C.eq[0];eq.m.gain.value=C.eq[1];eq.h.gain.value=C.eq[2];if(pan.pan)pan.pan.value=C.bal;pre.gain.value=C.eqOn?Math.pow(10,C.pre/20):1;G.forEach((b,i)=>b.gain.value=C.eqOn?C.geq[i]:0)}
  else{fa.volume=v;raC.volume=v}
+ if(NE)try{KyeNative.neq(JSON.stringify({on:!!C.eqOn,pre:+C.pre||0,g:C.geq,t:C.eq,bal:+C.bal||0}))}catch(e){}
 }
 
 /* ---------- radio browser ---------- */
@@ -358,7 +367,8 @@ $('rf').onsubmit=e=>{e.preventDefault();const q=$('rq').value.trim(),c=$('rc').v
 let rqT=0;$('rq').addEventListener('input',()=>{clearTimeout(rqT);const v=$('rq').value.trim();if(v.length===1)return;rqT=setTimeout(()=>$('rf').requestSubmit(),450)});$('rc').addEventListener('change',()=>$('rf').requestSubmit());$('rt').addEventListener('change',()=>$('rf').requestSubmit());
 const isMine=id=>S.mine.some(m=>m.id===id);
 function toggleMine(st){if(!st)return;if(isMine(st.id)){S.mine=S.mine.filter(m=>m.id!==st.id);markDead('s:'+st.id)}else{S.mine.push(Object.assign({},st,{t:Date.now()}));unDead('s:'+st.id)}store.set('mine',S.mine);renderMine();render();syncSoon()}
-function renderMine(){
+function natLibSync(){if(NE&&KyeNative.nlib)try{KyeNative.nlib(JSON.stringify({fav:S.mine.map(s=>({id:s.id,name:s.name,url:s.url,icon:s.icon||'',tags:s.tags||''}))}))}catch(e){}}
+function renderMine(){natLibSync();
  $('mine').innerHTML=S.mine.length?S.mine.map((s,i)=>`<div class="st${S.src==='radio'&&S.curSt&&S.curSt.id===s.id?' on':''}" data-i="${i}" title="Kliknij, aby słuchać"><b>${esc(s.name)}</b><span>${esc([s.tags||'—',s.br?s.br+' kb/s':''].filter(Boolean).join(' · '))}</span><button class="x" data-x="${i}" aria-label="Usuń z moich stacji" title="Usuń">×</button></div>`).join(''):'<p class="note">Kliknij gwiazdkę ☆ przy stacji, żeby mieć ją tutaj pod ręką.</p>';
 }
 $('mine').onclick=e=>{const x=e.target.closest('[data-x]');if(x){markDead('s:'+S.mine[+x.dataset.x].id);S.mine.splice(+x.dataset.x,1);store.set('mine',S.mine);renderMine();render();syncSoon();return}const r=e.target.closest('.st');if(r)playStation(S.mine[+r.dataset.i])};
@@ -415,7 +425,7 @@ async function addFiles(list){
   S.files.push(it);if(!f.dur)probeQ.push(it)}
  setTab('files');renderTree();probeNext();msg('Dodano '+nn+' plików');S.files.forEach(f=>wantCover(f));
 }
-$('addF').onclick=()=>$('inF').click();$('addD').onclick=()=>addFolder();
+$('addF').onclick=()=>NAT?phoneLib():$('inF').click();$('addD').onclick=()=>addFolder();
 /* ---------- biblioteka telefonu (aplikacja Android) ---------- */
 const NAT=window.KyeNative&&/KyeLib\//.test(navigator.userAgent)?window.KyeNative:null;
 class NFile{constructor(o){this.nid=o.i;this.name=o.n;this.size=o.s;this.type='';this.u='https://kye.proxy/m?id='+o.i;this._p=(o.p?o.p+'/':'')+o.n;this.dur=o.d>0?o.d/1000:0;
@@ -429,6 +439,8 @@ function natLib(){return new Promise(res=>{window.__kyeLib=a=>{window.__kyeLib=n
 function libAdd(lib,sel){const on=it=>{let p=it.p;if(sel.has('f:'+it.i))return true;while(true){if(sel.has('d:'+p))return true;if(!p)return false;p=p.includes('/')?p.slice(0,p.lastIndexOf('/')):''}};
  const fs=lib.filter(on).map(o=>new NFile(o));if(fs.length)addFiles(fs);else msg('Nic nie zaznaczono')}
 async function phoneLib(){msg('Czytam muzykę z telefonu…');const lib=await natLib();
+ if(lib&&!lib.length){dialog(`<h3>Muzyka na telefonie</h3><p class="note">Android nie zgłosił żadnych plików muzycznych. Upewnij się, że MP3 są w pamięci telefonu (np. w folderze Music lub Download), a nie tylko w chmurze, i że w Ustawieniach → Aplikacje → KILL YOUR EARS → Uprawnienia „Muzyka i audio” jest dozwolone.</p><div class="act"><button id="lbSys">Wybierz pliki w menedżerze…</button><button data-close class="on">Zamknij</button></div>`,(d,close)=>{d.querySelector('#lbSys').onclick=()=>{close();NE?msg('W tej wersji wybieraj muzykę z listy telefonu'):sysFolder()}});return}
+ if(lib)msg('Znaleziono '+lib.length+' utworów na telefonie');
  if(!lib){msg('Brak zgody na dostęp do muzyki');dialog(`<h3>Muzyka na telefonie</h3><p class="note">Aplikacja nie dostała zgody na odczyt muzyki. Zezwól w Ustawieniach telefonu → Aplikacje → KILL YOUR EARS → Uprawnienia → Muzyka i audio, albo wybierz folder ręcznie.</p><div class="act"><button id="lbSys">Wybierz folder w menedżerze plików…</button><button data-close class="on">Zamknij</button></div>`,(d,close)=>{d.querySelector('#lbSys').onclick=()=>{close();sysFolder()}});return}
  const kids=new Map(),cnt=new Map(),files=new Map();const add=(m,k,v)=>{if(!m.has(k))m.set(k,[]);v!==undefined&&m.get(k).push(v)};
  for(const it of lib){let p=it.p||'';add(files,p,it);let c=p;while(true){cnt.set(c,(cnt.get(c)||0)+1);if(!c)break;const up=c.includes('/')?c.slice(0,c.lastIndexOf('/')):'';add(kids,up);if(!kids.get(up).includes(c))kids.get(up).push(c);c=up}}
@@ -511,7 +523,7 @@ function halt(){fa.pause();raC.pause();raP.pause();for(const a of [raC,raP]){a.r
 function stop(){halt();if(S.src==='file'&&fa.src)fa.currentTime=0;setMode('stop');S.el=null;conn('');$('buf').textContent='';render();renderMine()}
 async function playFile(it){
  if(!it)return;initCtx();ctx&&ctx.state==='suspended'&&ctx.resume();
- halt();S.src='file';S.cur=it.id;S.el=fa;S.meta='';peaks=it.peaks||null;if(fa.src!==it.url)fa.src=it.url;
+ halt();S.src='file';S.cur=it.id;S.el=fa;S.meta='';peaks=it.peaks||null;if(fa.src!==it.url)fa.src=it.url;if(NE){fa._item={kind:'file',id:'f:'+(it.nid||it.id),uri:it.url,title:it.title,sub:it.artist||it.album||'',art:''};fa._loaded=false}
  const kb=it.dur?Math.round(it.size*8/it.dur/1000):0;
  $('fmt').textContent=[it.ext,kb?kb+' kb/s':'',it.sr?(it.sr/1000).toLocaleString('pl-PL',{maximumFractionDigits:1})+' kHz':''].filter(Boolean).join(', ');$('buf').textContent='';
  info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic||it.cover);
@@ -528,7 +540,11 @@ async function playStation(st){
  halt();S.src='radio';S.curSt=st;S.cur=null;S.meta='';S.el=null;setMode('load');conn('Łączenie…','wait');
  $('fmt').textContent=[(st.codec||'Strumień').toUpperCase(),st.br?st.br+' kb/s':''].filter(Boolean).join(', ');
  info(st.name,[st.tags,st.country].filter(Boolean).join(' · '),'Łączenie ze stacją…',st.icon&&/^https?:/.test(st.icon)?st.icon:null);
- render();renderMine();const u=streamUrl(st.url);
+ render();renderMine();
+ if(NE){S.el=null;fa._loaded=true;fa._pl=false;KyeNative.nplay(JSON.stringify({kind:'radio',id:'s:'+st.id,uri:st.url,title:st.name,sub:[st.tags,st.country].filter(Boolean).join(' · '),art:st.icon&&/^https?:/.test(st.icon)?st.icon:''}));
+  S.listen=Date.now();msg('Łączę: '+st.name);$('riM').textContent='Na żywo · '+(st.homepage||st.url);
+  if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);if(!/^https?:\/\/kye/.test(st.url)){pollMeta(st);metaT=setInterval(()=>pollMeta(st),15000)}return}
+ const u=streamUrl(st.url);
  let ok=false;
  if(ctx){try{S.el=raC;raC.src=u;await raC.play();ok=true}catch(e){raC.removeAttribute('src');raC.load()}}
  if(!ok&&S.curSt===st){try{S.el=raP;raP.src=u;await raP.play();ok=true}catch(e){}}
@@ -548,6 +564,14 @@ async function pollMeta(st){
   if(t&&S.curSt===st)setMeta(t)}catch(e){}
 }
 for(const a of [raC,raP]){a.addEventListener('waiting',()=>{if(S.el===a&&S.src==='radio')conn('Łączenie…','wait')});a.addEventListener('playing',()=>{if(S.el===a&&S.src==='radio'){conn('Połączono','ok');setMode('play')}});a.addEventListener('error',()=>{if(S.el===a&&S.mode==='play'){if(reconnect('błąd strumienia'))return;conn('Błąd','err');setMode('stop');msg('Błąd strumienia')}})}
+window.__kyeEv=e=>{if(!NE)return;fa._pos=(e.pos||0)/1000;fa._t=performance.now();if(e.dur>0)fa._dur=e.dur/1000;fa._pl=e.st==='playing';
+ if(e.st==='playing'&&S.mode!=='play'&&S.mode!=='stop'){setMode('play');if(S.src==='radio')msg('Słuchasz: '+(S.curSt?S.curSt.name:''))}
+ else if(e.st==='paused'&&S.mode==='play')setMode('pause');
+ if(S.src==='radio'){if(e.st==='playing')conn('Połączono','ok')
+  else if(e.st==='buffering'&&S.mode!=='pause'&&S.mode!=='stop')conn(e.retry?'Łączenie… ('+e.retry+')':'Buforowanie…','wait');
+  else if(e.st==='error'&&S.mode!=='pause'){conn('Błąd','err');setMode('stop');msg('Stacja nie odpowiada. Wybierz inną.')}
+  if(e.icy)setMeta(e.icy);return}
+ if(S.src==='file'){if(e.st==='ended'&&S.mode==='play')fa.onended&&fa.onended();else if(e.st==='error'&&S.mode==='play')fa.onerror&&fa.onerror()}};
 let wdT=0,wdPos=-1,wdN=0,rcN=0,rcAt=0;
 function reconnect(why){const now=Date.now();if(now-rcAt>120000)rcN=0;if(rcN>=4||!S.curSt)return false;rcN++;rcAt=now;const st=S.curSt;msg('Wznawiam stację ('+why+')…');conn('Łączenie…','wait');setTimeout(()=>{if(S.curSt===st&&S.mode!=='pause'&&S.mode!=='stop')playStation(st)},1200);return true}
 setInterval(()=>{if(S.src!=='radio'||S.mode!=='play'||!S.el){wdN=0;wdPos=-1;return}const t=S.el.currentTime;if(t===wdPos&&!S.el.paused){if(++wdN>=4){wdN=0;wdPos=-1;reconnect('zacięcie')}}else{wdN=0;wdPos=t}},2500);
@@ -614,7 +638,7 @@ function openEq(){eqOpen=true;dialog(`<h3>Korektor i analizator</h3>
  d.querySelector('#eqZ').onclick=()=>{C.geq=PRESETS['Płaski'].slice();C.pre=0;C.preset='Płaski';C.eq=[0,0,0];C.bal=0;applyCfg();close();openEq()};
  d.querySelector('#eqNote').textContent=S.el===raP?'Ta stacja nie przepuszcza dźwięku przez korektor (brak zgody serwera), gra bez zmian.':''})}
 $('bEq').onclick=openEq;$('bEqT').onclick=openEq;
-function about(){dialog(`<h3>O programie</h3><p style="margin:0;font-size:18px;font-weight:800">strzygatv KILL YOUR EARS player</p><p style="margin:0;font-size:13px;font-weight:700">NAPIERDALATOR by Ron Cyanide / FEKALIA DIABŁA</p><p class="note">Odtwarzacz MP3 i radia internetowego. Katalog stacji: Radio Browser (radio-browser.info). Pliki grają lokalnie w przeglądarce.</p><div class="act"><button class="on" data-close>OK</button></div>`)}
+function about(){dialog(`<h3>O programie</h3>${window.KyeNative&&KyeNative.appVersion?`<p class="note" style="margin:0">Wersja aplikacji: ${esc(KyeNative.appVersion())}</p>`:window.KyeNative?'<p class="note" style="margin:0">Wersja aplikacji: starsza niż 1.0.9</p>':''}<p style="margin:0;font-size:18px;font-weight:800">strzygatv KILL YOUR EARS player</p><p style="margin:0;font-size:13px;font-weight:700">NAPIERDALATOR by Ron Cyanide / FEKALIA DIABŁA</p><p class="note">Odtwarzacz MP3 i radia internetowego. Katalog stacji: Radio Browser (radio-browser.info). Pliki grają lokalnie w przeglądarce.</p><div class="act"><button class="on" data-close>OK</button></div>`)}
 function keysHelp(){dialog(`<h3>Skróty klawiszowe</h3><div class="note" style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px"><b>Spacja</b><span>Odtwarzaj / pauza</span><b>← / →</b><span>Przewiń 5 s</span><b>Ctrl+← / Ctrl+→</b><span>Poprzedni / następny</span><b>Ctrl+F</b><span>Szukaj</span><b>F</b><span>Dopasuj widok</span><b>Ctrl+K</b><span>Paleta poleceń</span><b>E</b><span>Korektor</span><b>V</b><span>Styl wskaźników</span><b>↑ / ↓, Enter</b><span>Wybierz i odtwórz</span><b>Delete</b><span>Usuń utwór z listy</span><b>Esc</b><span>Zamknij okno</span></div><div class="act"><button class="on" data-close>OK</button></div>`)}
 
 /* ---------- deck ---------- */
@@ -638,7 +662,7 @@ document.querySelector('.keys').onclick=e=>{const b=e.target.closest('button');i
 
 /* ---------- menus & palette ---------- */
 const CMDS=()=>[
- {g:'plik',n:'Dodaj folder…',a:addFolder},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},{g:'plik',n:'Skanuj kod QR z komputera',a:scanQR},
+ {g:'plik',n:'Dodaj folder…',a:addFolder},{g:'plik',n:'Dodaj pliki…',a:()=>NAT?phoneLib():$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},{g:'plik',n:'Skanuj kod QR z komputera',a:scanQR},
  {g:'odtw',n:S.mode==='play'?'Pauza':'Odtwarzaj',k:'Spacja',a:toggle},{g:'odtw',n:'Stop',a:stop},{g:'odtw',n:'Następny',k:'Ctrl+→',a:()=>next(false)},{g:'odtw',n:'Poprzedni',k:'Ctrl+←',a:prev},
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
@@ -684,7 +708,7 @@ if('mediaSession' in navigator){try{const m=navigator.mediaSession;m.setActionHa
 /* ---------- waveform, meters, spectrum ---------- */
 let peaks=null;
 async function waveFor(it){if(it.peaks||!ctx||it.size>80*1048576)return;
- try{const b=await ctx.decodeAudioData(await it.file.arrayBuffer());const c0=b.getChannelData(0),c1=b.numberOfChannels>1?b.getChannelData(1):c0,N=1600,st=Math.max(1,Math.floor(c0.length/N)),p=new Float32Array(N);
+ try{const dc=ctx||(window._dctx=window._dctx||new (window.AudioContext||window.webkitAudioContext)());const b=await dc.decodeAudioData(await it.file.arrayBuffer());const c0=b.getChannelData(0),c1=b.numberOfChannels>1?b.getChannelData(1):c0,N=1600,st=Math.max(1,Math.floor(c0.length/N)),p=new Float32Array(N);
   for(let i=0;i<N;i++){let m=0;for(let j=i*st,e=Math.min(c0.length,j+st);j<e;j+=8){const v=Math.max(Math.abs(c0[j]),Math.abs(c1[j]));if(v>m)m=v}p[i]=m}
   it.peaks=p;if(S.cur===it.id)peaks=p}catch(e){}}
 const fit2=c=>{const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,W,H]};
@@ -736,16 +760,19 @@ function loop(){
 /* ---------- meter panel ---------- */
 const VZ={L:{rms:-90,pk:-90,bar:-90,hold:-90,ht:0,clip:0,ang:0,vel:0},R:{rms:-90,pk:-90,bar:-90,hold:-90,ht:0,clip:0,ang:0,vel:0},sp:new Float32Array(32),sph:new Float32Array(32),last:performance.now()};
 const vtb=new Float32Array(2048),vfb=new Uint8Array(1024);
+let natLv=null;
 function levels(dt){
+ natLv=null;if(NE&&S.mode==='play'){try{natLv=KyeNative.nlevels().split(',').map(Number)}catch(e){}}
  const on=playingGraph();
- [['L',anL],['R',anR]].forEach(([k,an])=>{const s=VZ[k];let rms=-90,pk=-90;
+ [['L',anL],['R',anR]].forEach(([k,an],ki)=>{const s=VZ[k];let rms=-90,pk=-90;if(natLv){pk=natLv[ki*2];rms=natLv[ki*2+1];an=null}
   if(on&&an){an.getFloatTimeDomainData(vtb.subarray(0,an.fftSize));let q=0,m=0;for(let i=0;i<an.fftSize;i++){const v=vtb[i];q+=v*v;const a=Math.abs(v);if(a>m)m=a}rms=20*Math.log10(Math.sqrt(q/an.fftSize)+1e-9);pk=20*Math.log10(m+1e-9)}
   s.rms+=(rms-s.rms)*(1-Math.exp(-dt/.3));
   s.bar=pk>s.bar?pk:Math.max(pk,s.bar-24*dt);
   if(pk>=s.hold){s.hold=pk;s.ht=1.2}else{s.ht-=dt;if(s.ht<0)s.hold=Math.max(s.bar,s.hold-20*dt)}
   if(pk>-0.3)s.clip=1.5;else s.clip=Math.max(0,s.clip-dt);
   const vu=Math.max(-22,Math.min(4,s.rms+18)),f=vuF(vu),acc=170*(f-s.ang)-17*s.vel;s.vel+=acc*dt;s.ang+=s.vel*dt;s.ang=Math.max(-.03,Math.min(1.04,s.ang))});
- if(on&&anS){anS.getByteFrequencyData(vfb);const n=32;for(let i=0;i<n;i++){const f0=25*Math.pow(800,i/n),f1=25*Math.pow(800,(i+1)/n),a=Math.max(1,Math.floor(f0/(ctx.sampleRate/2)*1024)),b=Math.max(a+1,Math.ceil(f1/(ctx.sampleRate/2)*1024));let m=0;for(let j=a;j<b&&j<1024;j++)m=Math.max(m,vfb[j]);const v=m/255;VZ.sp[i]=v>VZ.sp[i]?v:Math.max(v,VZ.sp[i]-1.6*dt);VZ.sph[i]=VZ.sp[i]>VZ.sph[i]?VZ.sp[i]:Math.max(0,VZ.sph[i]-.35*dt)}}
+ if(natLv){for(let i=0;i<32;i++){const v=natLv[4+i]||0;VZ.sp[i]=v>VZ.sp[i]?v:Math.max(v,VZ.sp[i]-1.6*dt);VZ.sph[i]=VZ.sp[i]>VZ.sph[i]?VZ.sp[i]:Math.max(0,VZ.sph[i]-.35*dt)}}
+ else if(on&&anS){anS.getByteFrequencyData(vfb);const n=32;for(let i=0;i<n;i++){const f0=25*Math.pow(800,i/n),f1=25*Math.pow(800,(i+1)/n),a=Math.max(1,Math.floor(f0/(ctx.sampleRate/2)*1024)),b=Math.max(a+1,Math.ceil(f1/(ctx.sampleRate/2)*1024));let m=0;for(let j=a;j<b&&j<1024;j++)m=Math.max(m,vfb[j]);const v=m/255;VZ.sp[i]=v>VZ.sp[i]?v:Math.max(v,VZ.sp[i]-1.6*dt);VZ.sph[i]=VZ.sp[i]>VZ.sph[i]?VZ.sp[i]:Math.max(0,VZ.sph[i]-.35*dt)}}
  else for(let i=0;i<32;i++){VZ.sp[i]=Math.max(0,VZ.sp[i]-1.6*dt);VZ.sph[i]=Math.max(0,VZ.sph[i]-.35*dt)}
 }
 const vuF=db=>{const a=Math.pow(10,-20/20),b=Math.pow(10,3/20);return(Math.pow(10,db/20)-a)/(b-a)};
@@ -945,7 +972,7 @@ function showCover(it){const c=$('cover');const i=new Image();i.alt='';i.onload=
 if(window.KyeNative&&KyeNative.media){let mT=0;const natMedia=()=>{clearTimeout(mT);mT=setTimeout(()=>{const pl=S.mode==='play'||S.mode==='load';if(!pl&&S.mode==='stop'&&!S.src)return;try{KyeNative.media($('npT').textContent,$('npS').textContent||(S.src==='radio'?'Radio':''),pl)}catch(e){}},150)};
  const _sm=setMode;setMode=function(m){_sm(m);natMedia()};const _in=info;info=function(...a){_in(...a);natMedia()};
  window.__kyeCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next(false);else if(c==='prev')prev();else if(c==='stop')stop()}}
-applyCfg();renderTree();renderMine();checkPairHash();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
+applyCfg();renderTree();renderMine();checkPairHash();if(NE)applyAudio();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
 const lq=store.get('lastQ',null);loadStations(lq?lq[0]:QUICK[0][1],lq?lq[1]:QUICK[0][0],true);loadCountries();
 const ls=store.get('lastSt',null);

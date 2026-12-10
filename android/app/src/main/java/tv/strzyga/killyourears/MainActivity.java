@@ -57,19 +57,24 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) loadLibrary();
             else requestPermissions(new String[]{ perm }, LIB);
         }); }
-        @JavascriptInterface public int version() { return 8; }
+        @JavascriptInterface public int version() { return 9; }
+        @JavascriptInterface public String appVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
         @JavascriptInterface public String icy() { return icyTitle; }
         @JavascriptInterface public String icyName() { return icyName; }
-        @JavascriptInterface public void media(String t, String a, boolean play) { runOnUiThread(() -> {
-            PlayerService.title = t == null ? "" : t; PlayerService.sub = a == null ? "" : a; PlayerService.playing = play;
-            if (PlayerService.inst != null) { PlayerService.inst.update(); return; }
-            if (!play) return;
-            if (Build.VERSION.SDK_INT >= 33 && !askedNotif && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-                askedNotif = true; requestPermissions(new String[]{ "android.permission.POST_NOTIFICATIONS" }, 45);
-            }
-            Intent i = new Intent(MainActivity.this, PlayerService.class);
-            try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (Exception e) { }
+        private void svc(java.util.function.Consumer<KyeService> f) { runOnUiThread(() -> {
+            if (KyeService.inst != null && KyeService.inst.player != null) { f.accept(KyeService.inst); return; }
+            try { startService(new Intent(MainActivity.this, KyeService.class)); } catch (Exception e) { }
+            web.postDelayed(() -> { if (KyeService.inst != null && KyeService.inst.player != null) f.accept(KyeService.inst); }, 400);
         }); }
+        @JavascriptInterface public void nplay(String json) { svc(k -> k.play(json)); }
+        @JavascriptInterface public void npause() { svc(k -> k.player.pause()); }
+        @JavascriptInterface public void nresume() { svc(k -> { if (k.player.getPlaybackState() == androidx.media3.common.Player.STATE_IDLE) k.player.prepare(); k.player.play(); }); }
+        @JavascriptInterface public void nstop() { svc(k -> k.player.stop()); }
+        @JavascriptInterface public void nseek(long ms) { svc(k -> k.player.seekTo(ms)); }
+        @JavascriptInterface public void nvol(float v) { svc(k -> k.player.setVolume(Math.max(0f, Math.min(1f, v)))); }
+        @JavascriptInterface public void neq(String json) { KyeService.dsp.setParams(json); }
+        @JavascriptInterface public String nlevels() { return Dsp.levels(); }
+        @JavascriptInterface public void nlib(String json) { KyeService.setLib(MainActivity.this, json); }
     }
 
     private void loadLibrary() {
@@ -167,7 +172,8 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(Color.parseColor("#17191D"));
         w.setNavigationBarColor(Color.parseColor("#17191D"));
         web = new WebView(this);
-        PlayerService.act = this;
+        KyeService.act = this;
+        try { startService(new Intent(this, KyeService.class)); } catch (Exception e) { }
         web.setBackgroundColor(Color.parseColor("#17191D"));
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -177,7 +183,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1 KyeEngine/1");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -349,5 +355,5 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
     }
 
-    @Override protected void onDestroy() { PlayerService.act = null; try { stopService(new Intent(this, PlayerService.class)); } catch (Exception e) { } if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { KyeService.act = null; try { if (KyeService.inst == null || KyeService.inst.player == null || !KyeService.inst.player.getPlayWhenReady()) stopService(new Intent(this, KyeService.class)); } catch (Exception e) { } if (web != null) web.destroy(); super.onDestroy(); }
 }
