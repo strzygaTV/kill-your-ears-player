@@ -56,8 +56,8 @@ select option{background:var(--pn);color:var(--tx)}
 .np span{display:block;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vol{display:flex;align-items:center;gap:6px;color:var(--dm)}
 input[type=range]{accent-color:var(--ac);height:auto;padding:0;border:0;background:none}
-#vol{width:110px}
-.met{display:grid;grid-template-columns:auto 1fr;gap:2px 5px;align-items:center;font-size:10px;color:var(--dm);width:150px}
+#vol{width:96px}
+.met{display:grid;grid-template-columns:auto 1fr;gap:2px 5px;align-items:center;font-size:10px;color:var(--dm);width:120px}
 .met canvas{height:8px;width:100%;background:#050607;border-radius:2px}
 /* deck */
 .deck{display:grid;grid-template-columns:14px 1fr 14px;height:150px}
@@ -138,7 +138,8 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 .pal button{text-align:left;background:none;border:0;display:flex;justify-content:space-between}
 .pal button.on{background:var(--ac);color:var(--on)}
 .eqg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;color:var(--dm);font-size:11px}
-.eqg input{writing-mode:vertical-lr;direction:rtl;height:120px;width:28px;margin:0 auto;display:block}
+.eqg input{writing-mode:vertical-lr;direction:rtl;height:80px;width:28px;margin:0 auto;display:block}
+h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;text-align:center;font-size:11px;color:var(--dm);padding:6px;background:var(--bg);border:1px solid var(--ln);border-radius:4px}.geq label{display:flex;flex-direction:column;align-items:center;gap:2px}.geq label:first-child{border-right:1px solid var(--ln)}.geq input{writing-mode:vertical-lr;direction:rtl;height:130px;width:24px}.geq b{font-size:10px;color:var(--tx);font-weight:600;white-space:nowrap}
 #eqSpec{width:100%;height:120px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;display:block}
 .hide{display:none!important}
 :root.rm *{transition:none!important;animation:none!important}
@@ -165,6 +166,7 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
    <button id="bNext" title="Następny (Ctrl+→)" aria-label="Następny">▶▶</button>
    <button id="bRep" title="Powtarzaj: wyłączone" aria-label="Powtarzaj" aria-pressed="false">↻</button>
    <button id="bShuf" title="Losowo" aria-label="Losowo" aria-pressed="false">⤮</button>
+   <button id="bEqT" title="Korektor (E)" aria-label="Korektor" aria-pressed="false" style="width:50px;font-size:12px;font-weight:700">EQ</button>
   </div>
   <div class="lcd" aria-live="off"><span id="tNow">00:00</span><small id="tTot">/ 00:00</small><span class="live hide" id="tLive">● NA ŻYWO</span></div>
   <div class="np"><b id="npT">Nic nie gra</b><span id="npS">Dodaj folder z MP3 albo wybierz stację</span></div>
@@ -204,7 +206,7 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
     <input type="file" id="inD" webkitdirectory multiple class="hide">
     <h4>Foldery</h4>
     <ul class="tree" id="tree"></ul>
-    <p class="note">Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
+    <p class="note">Gra MP3, OGG, FLAC, WAV, Opus, M4A/AAC. Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
    </div>
    <div class="pb hide" id="pR">
     <form id="rf" style="display:grid;gap:6px">
@@ -255,10 +257,10 @@ const hue=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;re
 
 /* ---------- settings ---------- */
 const SKINS=[['min','Minimal NAPIERDALATOR'],['s1984','Studio 1984 – drewno, metal i bursztyn'],['blood','Krew i kość – death metal'],['light','Jasna – papier'],['analog','Analog NAPIERDALATOR'],['future','Futuristic – studio przyszłości']];
-const C=Object.assign({skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,mute:false,shuf:false,rep:0},store.get('cfg',{}));
+const C=Object.assign({skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
 const save=()=>store.set('cfg',C);
 function applyCfg(){R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);
- $('bShuf').setAttribute('aria-pressed',C.shuf);$('bRep').setAttribute('aria-pressed',C.rep>0);$('bRep').textContent=C.rep===2?'↻1':'↻';$('bRep').title='Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep];
+ $('bShuf').setAttribute('aria-pressed',C.shuf);$('bEqT').setAttribute('aria-pressed',C.eqOn&&(C.geq.some(v=>v)||C.pre!==0));$('bRep').setAttribute('aria-pressed',C.rep>0);$('bRep').textContent=C.rep===2?'↻1':'↻';$('bRep').title='Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep];
  $('vol').value=C.vol;$('volT').textContent=(C.mute?'—':C.vol+'%');document.querySelectorAll('.keys [data-key=mute]').forEach(b=>b.classList.toggle('on',C.mute));
  applyAudio();drawKnobs();save()}
 
@@ -270,7 +272,8 @@ let uid=1;
 const fa=new Audio();fa.preload='auto';
 const raC=new Audio();raC.crossOrigin='anonymous';raC.preload='none';
 const raP=new Audio();raP.preload='none';
-let ctx,eq={},pan,gain,anL,anR,anS;
+let ctx,eq={},pan,gain,anL,anR,anS,pre,G=[];
+const BANDS=[31,62,125,250,500,1000,2000,4000,8000,16000],BL=['31','62','125','250','500','1k','2k','4k','8k','16k'];
 function initCtx(){
  if(ctx!==undefined)return;
  try{
@@ -279,10 +282,11 @@ function initCtx(){
   eq.l=ctx.createBiquadFilter();eq.l.type='lowshelf';eq.l.frequency.value=120;
   eq.m=ctx.createBiquadFilter();eq.m.type='peaking';eq.m.frequency.value=1000;eq.m.Q.value=.9;
   eq.h=ctx.createBiquadFilter();eq.h.type='highshelf';eq.h.frequency.value=7000;
-  pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();gain=ctx.createGain();
+  pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();gain=ctx.createGain();pre=ctx.createGain();
+  G=BANDS.map((f,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===9?'highshelf':'peaking';b.frequency.value=f;b.Q.value=1.41;return b});
   const sp=ctx.createChannelSplitter(2);anL=ctx.createAnalyser();anR=ctx.createAnalyser();anS=ctx.createAnalyser();
   anL.fftSize=anR.fftSize=1024;anS.fftSize=2048;anS.smoothingTimeConstant=.72;
-  sF.connect(eq.l);sR.connect(eq.l);eq.l.connect(eq.m);eq.m.connect(eq.h);eq.h.connect(pan);pan.connect(gain);gain.connect(ctx.destination);
+  sF.connect(pre);sR.connect(pre);let nd=pre;for(const b of G){nd.connect(b);nd=b}nd.connect(eq.l);eq.l.connect(eq.m);eq.m.connect(eq.h);eq.h.connect(pan);pan.connect(gain);gain.connect(ctx.destination);
   gain.connect(sp);sp.connect(anL,0);sp.connect(anR,1);gain.connect(anS);
  }catch(e){ctx=null}
  applyAudio();
@@ -290,7 +294,7 @@ function initCtx(){
 const vlin=()=>C.mute?0:C.vol/100;
 function applyAudio(){
  const v=vlin();raP.volume=v;
- if(gain){gain.gain.value=v;fa.volume=1;raC.volume=1;eq.l.gain.value=C.eq[0];eq.m.gain.value=C.eq[1];eq.h.gain.value=C.eq[2];if(pan.pan)pan.pan.value=C.bal}
+ if(gain){gain.gain.value=v;fa.volume=1;raC.volume=1;eq.l.gain.value=C.eq[0];eq.m.gain.value=C.eq[1];eq.h.gain.value=C.eq[2];if(pan.pan)pan.pan.value=C.bal;pre.gain.value=C.eqOn?Math.pow(10,C.pre/20):1;G.forEach((b,i)=>b.gain.value=C.eqOn?C.geq[i]:0)}
  else{fa.volume=v;raC.volume=v}
 }
 
@@ -507,14 +511,31 @@ function addStation(){dialog(`<h3>Dodaj stację…</h3><input id="dsU" placehold
   S.mine.push(st);store.set('mine',S.mine);renderMine();close();setTab('radio');playStation(st)}})}
 $('addSt').onclick=addStation;
 let eqOpen=false;
+const PRESETS={'Redmi Buds 8 Lite':[0,-1,-3,-2,0,2,3,3,3,2],'Redmi Buds 8 Lite + Metal':[2,1,-2,-2,-1,1,3,4,4,3],'Płaski':[0,0,0,0,0,0,0,0,0,0],'Metal':[4,5,3,0,-2,-1,1,3,4,4],'Rock':[5,4,3,1,-1,-1,1,3,4,4],'Pop':[-1,1,3,4,3,0,-1,-1,1,2],'Jazz':[3,2,1,2,-1,-1,0,1,2,3],'Klasyka':[4,3,2,1,-1,-1,0,2,3,4],'Elektronika':[5,4,1,0,-2,1,0,1,4,5],'Bas+':[7,6,5,2,0,0,0,0,0,0],'Wokal':[-2,-1,0,2,4,4,3,1,0,-1],'Loudness':[6,4,0,0,-2,0,-1,-2,4,3]};
 const balTxt=()=>C.bal===0?'środek':(C.bal<0?'L ':'P ')+Math.round(Math.abs(C.bal)*100);
-function openEq(){eqOpen=true;dialog(`<h3>Korektor i analizator</h3><canvas id="eqSpec"></canvas><div class="eqg">${[['BAS',0],['ŚRODEK',1],['GÓRA',2]].map(([n,i])=>`<label><input type="range" min="-12" max="12" step="1" value="${C.eq[i]}" data-eq="${i}" aria-label="${n}"><span>${n}</span><br><b data-eqv="${i}">${C.eq[i]>0?'+':''}${C.eq[i]} dB</b></label>`).join('')}<label><input type="range" min="-100" max="100" value="${Math.round(C.bal*100)}" id="eqBal" aria-label="Balans"><span>BALANS</span><br><b id="eqBalV">${balTxt()}</b></label></div><div class="act"><button id="eqZ">Wyzeruj</button><button class="on" data-close>Zamknij</button></div>`,(d,close,ov)=>{
- ov._onclose=()=>{eqOpen=false};
- d.oninput=e=>{const t=e.target;if(t.dataset.eq){C.eq[+t.dataset.eq]=+t.value;d.querySelector(`[data-eqv="${t.dataset.eq}"]`).textContent=(t.value>0?'+':'')+t.value+' dB'}if(t.id==='eqBal'){C.bal=t.value/100;d.querySelector('#eqBalV').textContent=balTxt()}applyCfg()};
- d.querySelector('#eqZ').onclick=()=>{C.eq=[0,0,0];C.bal=0;applyCfg();close();openEq()}})}
-$('bEq').onclick=openEq;
+const dB=v=>(v>0?'+':'')+v+' dB';
+function openEq(){eqOpen=true;dialog(`<h3>Korektor i analizator</h3>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button id="eqOn" aria-pressed="${C.eqOn}">${C.eqOn?'Korektor włączony':'Korektor wyłączony'}</button><label class="sel" style="flex:0 0 210px"><select id="eqP" aria-label="Preset">${Object.keys(PRESETS).map(k=>`<option${C.preset===k?' selected':''}>${k}</option>`).join('')}<option${PRESETS[C.preset]?'':' selected'}>Własny</option></select></label><button id="eqZ">Wyzeruj</button><span class="note" id="eqNote"></span></div>
+<canvas id="eqSpec"></canvas>
+<div class="geq"><label><input type="range" min="-12" max="12" step="1" value="${C.pre}" id="eqPre" aria-label="Przedwzmacniacz"><b id="eqPreV">${dB(C.pre)}</b><span>PRE</span></label>${BANDS.map((f,i)=>`<label><input type="range" min="-12" max="12" step="1" value="${C.geq[i]}" data-g="${i}" aria-label="${BL[i]} Hz"><b data-gv="${i}">${dB(C.geq[i])}</b><span>${BL[i]}</span></label>`).join('')}</div>
+<h4>Barwa i balans</h4>
+<div class="eqg">${[['BAS',0],['ŚRODEK',1],['GÓRA',2]].map(([n,i])=>`<label><input type="range" min="-12" max="12" step="1" value="${C.eq[i]}" data-eq="${i}" aria-label="${n}"><span>${n}</span><br><b data-eqv="${i}">${dB(C.eq[i])}</b></label>`).join('')}<label><input type="range" min="-100" max="100" value="${Math.round(C.bal*100)}" id="eqBal" aria-label="Balans"><span>BALANS</span><br><b id="eqBalV">${balTxt()}</b></label></div>
+<div class="act"><button class="on" data-close>Zamknij</button></div>`,(d,close,ov)=>{
+ d.style.width='min(780px,94vw)';ov._onclose=()=>{eqOpen=false};
+ const sync=()=>{d.querySelectorAll('[data-g]').forEach(x=>{x.value=C.geq[x.dataset.g];d.querySelector(`[data-gv="${x.dataset.g}"]`).textContent=dB(C.geq[x.dataset.g])});d.querySelector('#eqPre').value=C.pre;d.querySelector('#eqPreV').textContent=dB(C.pre);d.querySelector('#eqP').value=PRESETS[C.preset]?C.preset:'Własny';const o=d.querySelector('#eqOn');o.setAttribute('aria-pressed',C.eqOn);o.textContent=C.eqOn?'Korektor włączony':'Korektor wyłączony'};
+ d.oninput=e=>{const t=e.target;
+  if(t.dataset.g){C.geq[+t.dataset.g]=+t.value;C.preset='Własny';C.eqOn=true}
+  if(t.id==='eqPre'){C.pre=+t.value}
+  if(t.dataset.eq){C.eq[+t.dataset.eq]=+t.value;d.querySelector(`[data-eqv="${t.dataset.eq}"]`).textContent=dB(+t.value)}
+  if(t.id==='eqBal'){C.bal=t.value/100;d.querySelector('#eqBalV').textContent=balTxt()}
+  if(t.id!=='eqP')sync();applyCfg()};
+ d.querySelector('#eqP').onchange=e=>{const v=PRESETS[e.target.value];if(!v)return;C.preset=e.target.value;C.geq=v.slice();C.pre=-Math.round(Math.max(0,...v)/2);C.eqOn=true;sync();applyCfg();msg('Preset: '+C.preset)};
+ d.querySelector('#eqOn').onclick=()=>{C.eqOn=!C.eqOn;sync();applyCfg()};
+ d.querySelector('#eqZ').onclick=()=>{C.geq=PRESETS['Płaski'].slice();C.pre=0;C.preset='Płaski';C.eq=[0,0,0];C.bal=0;applyCfg();close();openEq()};
+ d.querySelector('#eqNote').textContent=S.el===raP?'Ta stacja nie przepuszcza dźwięku przez korektor (brak zgody serwera), gra bez zmian.':''})}
+$('bEq').onclick=openEq;$('bEqT').onclick=openEq;
 function about(){dialog(`<h3>O programie</h3><p style="margin:0;font-size:18px;font-weight:800">strzygatv KILL YOUR EARS player</p><p style="margin:0;font-size:13px;font-weight:700">NAPIERDALATOR by Ron Cyanide / FEKALIA DIABŁA</p><p class="note">Odtwarzacz MP3 i radia internetowego. Katalog stacji: Radio Browser (radio-browser.info). Pliki grają lokalnie w przeglądarce.</p><div class="act"><button class="on" data-close>OK</button></div>`)}
-function keysHelp(){dialog(`<h3>Skróty klawiszowe</h3><div class="note" style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px"><b>Spacja</b><span>Odtwarzaj / pauza</span><b>← / →</b><span>Przewiń 5 s</span><b>Ctrl+← / Ctrl+→</b><span>Poprzedni / następny</span><b>Ctrl+F</b><span>Szukaj</span><b>F</b><span>Dopasuj widok</span><b>Ctrl+K</b><span>Paleta poleceń</span><b>↑ / ↓, Enter</b><span>Wybierz i odtwórz</span><b>Delete</b><span>Usuń utwór z listy</span><b>Esc</b><span>Zamknij okno</span></div><div class="act"><button class="on" data-close>OK</button></div>`)}
+function keysHelp(){dialog(`<h3>Skróty klawiszowe</h3><div class="note" style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px"><b>Spacja</b><span>Odtwarzaj / pauza</span><b>← / →</b><span>Przewiń 5 s</span><b>Ctrl+← / Ctrl+→</b><span>Poprzedni / następny</span><b>Ctrl+F</b><span>Szukaj</span><b>F</b><span>Dopasuj widok</span><b>Ctrl+K</b><span>Paleta poleceń</span><b>E</b><span>Korektor</span><b>↑ / ↓, Enter</b><span>Wybierz i odtwórz</span><b>Delete</b><span>Usuń utwór z listy</span><b>Esc</b><span>Zamknij okno</span></div><div class="act"><button class="on" data-close>OK</button></div>`)}
 
 /* ---------- deck ---------- */
 const KN={vol:{min:0,max:100,get:()=>C.vol,set:v=>{C.vol=Math.round(v);C.mute=false}},bas:{min:-12,max:12,get:()=>C.eq[0],set:v=>C.eq[0]=Math.round(v)},gora:{min:-12,max:12,get:()=>C.eq[2],set:v=>C.eq[2]=Math.round(v)},bal:{min:-1,max:1,get:()=>C.bal,set:v=>C.bal=Math.round(v*20)/20}};
@@ -543,7 +564,7 @@ const CMDS=()=>[
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
  {g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},
- {g:'widok',h:'Panele'},{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',a:openEq},
+ {g:'widok',h:'Panele'},{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
  {g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
 let ddEl=null;
 function closeDD(){ddEl&&ddEl.remove();ddEl=null;document.querySelectorAll('.mb>button').forEach(b=>b.classList.remove('open'))}
@@ -572,6 +593,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowRight'&&e.ctrlKey){e.preventDefault();next(false)}else if(e.key==='ArrowLeft'&&e.ctrlKey){e.preventDefault();prev()}
  else if(e.key==='ArrowRight'){e.preventDefault();seek(5)}else if(e.key==='ArrowLeft'){e.preventDefault();seek(-5)}
  else if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)fit();
+ else if(e.key.toLowerCase()==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)openEq();
  else if(e.key==='Enter'&&S.sel!=null&&!e.target.closest('button'))playItem(byId(S.sel));
  else if(e.key==='Delete'&&S.tab==='files'&&S.sel!=null){const i=S.files.findIndex(f=>f.id===S.sel);if(i>=0){if(S.files[i].id===S.cur)stop();URL.revokeObjectURL(S.files[i].url);S.files.splice(i,1);S.sel=null;renderTree();render()}}
  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const a=visible();if(!a.length)return;e.preventDefault();let p=a.findIndex(x=>x.id===S.sel);p=e.key==='ArrowDown'?Math.min(a.length-1,p+1):Math.max(0,p-1);S.sel=a[p].id;render();document.querySelector('.row.sl')?.scrollIntoView({block:'nearest'})}
@@ -587,7 +609,7 @@ async function waveFor(it){if(it.peaks||!ctx||it.size>80*1048576)return;
 const fit2=c=>{const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,W,H]};
 const fbuf=new Uint8Array(1024),tbuf=new Float32Array(1024);
 const playingGraph=()=>S.mode==='play'&&(S.el===fa||S.el===raC)&&!!anS;
-function bars(g,W,H,n,col){if(!anS)return false;anS.getByteFrequencyData(fbuf);const bw=W/n;let any=false;g.fillStyle=col;for(let i=0;i<n;i++){const idx=Math.floor(2+Math.pow(i/n,2)*600),v=fbuf[idx]/255;if(v>0)any=true;g.globalAlpha=.45+.55*v;g.fillRect(i*bw+1,H-v*H,Math.max(1,bw-2),v*H)}g.globalAlpha=1;return any}
+function bars(g,W,H,n,col){if(!anS)return false;anS.getByteFrequencyData(fbuf);const bw=W/n;let any=false;g.fillStyle=col;for(let i=0;i<n;i++){const f=20*Math.pow(1000,(i+.5)/n),idx=Math.min(1023,Math.round(f/(ctx.sampleRate/2)*1024)),v=fbuf[idx]/255;if(v>0)any=true;g.globalAlpha=.45+.55*v;g.fillRect(i*bw+1,H-v*H,Math.max(1,bw-2),v*H)}g.globalAlpha=1;return any}
 function drawWave(){
  const[g,W,H]=fit2($('wave'));g.clearRect(0,0,W,H);const wv=css('--wv'),red=css('--red');
  g.strokeStyle=css('--dm');g.globalAlpha=.15;for(let i=1;i<16;i++){const x=Math.round(i*W/16)+.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}g.globalAlpha=1;
@@ -613,7 +635,12 @@ function meter(c,an,k){const[g,W,H]=fit2(c);g.clearRect(0,0,W,H);let lv=0;
  const now=Date.now(),P=pk[k];if(lv>=P.v){P.v=lv;P.t=now}else if(now-P.t>1000)P.v=Math.max(lv,P.v-.02);
  const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,css('--grn'));gr.addColorStop(.68,css('--amb'));gr.addColorStop(.92,css('--red'));
  g.fillStyle='#ffffff10';g.fillRect(0,0,W,H);g.fillStyle=gr;g.fillRect(0,0,W*lv,H);if(P.v>.01){g.fillStyle=P.v>.92?css('--red'):'#fff';g.fillRect(Math.max(0,W*P.v-2),0,2,H)}return lv}
-let needle=0;
+let needle=0;const NF=200,FQ=new Float32Array(NF).map((_,i)=>20*Math.pow(1000,i/(NF-1))),MG=new Float32Array(NF),PH=new Float32Array(NF);
+function eqCurve(g,W,H){const y0=H/2,sc=H/2/15;g.strokeStyle=css('--dm');g.globalAlpha=.35;g.beginPath();g.moveTo(0,y0+.5);g.lineTo(W,y0+.5);g.stroke();g.globalAlpha=1;
+ g.fillStyle=css('--dm');g.font='10px system-ui,sans-serif';BANDS.forEach((f,i)=>{const x=Math.log(f/20)/Math.log(1000)*W;g.fillText(BL[i],Math.min(W-16,x+2),11)});
+ if(!G.length)return;const tot=new Float32Array(NF).fill(C.eqOn?C.pre:0);for(const b of [...G,eq.l,eq.m,eq.h]){b.getFrequencyResponse(FQ,MG,PH);for(let i=0;i<NF;i++)tot[i]+=20*Math.log10(MG[i]||1e-6)}
+ g.strokeStyle=css('--ac');g.lineWidth=2;g.beginPath();for(let i=0;i<NF;i++){const x=i/(NF-1)*W,y=y0-Math.max(-15,Math.min(15,tot[i]))*sc;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.lineWidth=1}
+
 function loop(){
  if(S.src==='file'&&S.mode!=='stop'){$('tNow').textContent=lcd(fa.currentTime);$('tTot').textContent='/ '+lcd(fa.duration)}
  else if(S.src==='radio'&&S.mode==='play')$('tNow').textContent=lcd((Date.now()-S.listen)/1000);
@@ -622,7 +649,7 @@ function loop(){
  drawWave();drawMini();
  if(S.src==='radio'&&S.el&&S.mode==='play'){try{const b=S.el.buffered;if(b.length)$('buf').textContent='Bufor: '+Math.max(0,b.end(b.length-1)-S.el.currentTime).toLocaleString('pl-PL',{maximumFractionDigits:1})+' s'}catch(e){}}
  if(C.deck){const tgt=vlin()*.85+((l+r)/2)*.15*(S.mode==='play'?1:0);needle=C.rm?tgt:needle+(tgt-needle)*.12;$('vuNeedle').setAttribute('transform',`rotate(${-48+needle*96} 105 118)`)}
- if(eqOpen){const c=$('eqSpec');if(c){const[g,W,H]=fit2(c);g.clearRect(0,0,W,H);if(!(playingGraph()&&bars(g,W,H,96,css('--wv')))){g.fillStyle=css('--dm');g.font='12px system-ui,sans-serif';g.fillText('Analizator działa podczas odtwarzania',10,H/2)}}}
+ if(eqOpen){const c=$('eqSpec');if(c){const[g,W,H]=fit2(c);g.clearRect(0,0,W,H);if(!(playingGraph()&&bars(g,W,H,96,css('--wv')))){g.fillStyle=css('--dm');g.font='12px system-ui,sans-serif';g.fillText('Analizator działa podczas odtwarzania',10,H-10)}eqCurve(g,W,H)}}
  requestAnimationFrame(loop)}
 
 /* ---------- start ---------- */
