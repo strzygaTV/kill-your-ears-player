@@ -314,10 +314,11 @@ $('rc').insertAdjacentHTML('beforeend',COUNTRIES.map(([c,n])=>`<option value="${
 $('rt').insertAdjacentHTML('beforeend',TAGS.map(t=>`<option>${t}</option>`).join(''));
 const QUICK=[['Top Polska','/json/stations/search?countrycode=PL&order=clickcount&reverse=true&hidebroken=true&limit=150'],['Top świat','/json/stations/topclick/100?hidebroken=true'],['Metal','/json/stations/search?tag=metal&order=clickcount&reverse=true&hidebroken=true&limit=150'],['Najwyżej oceniane','/json/stations/topvote/100?hidebroken=true']];
 $('quick').innerHTML=QUICK.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('');
+const badHttp=u=>/^http:\/\/(\d+\.\d+\.\d+\.\d+|[^/]+:\d+)(\/|$)/i.test(u);
 const mapSt=s=>({id:s.stationuuid,name:(s.name||'').trim()||'Bez nazwy',url:s.url_resolved||s.url,icon:s.favicon,cc:s.countrycode,country:s.country,tags:(s.tags||'').split(',').filter(Boolean).slice(0,3).join(', '),codec:s.codec,br:s.bitrate,votes:s.votes,hls:s.hls,homepage:s.homepage});
 async function loadStations(path,label,quiet){
  S.label=label;msg('Szukam: '+label+'…');if(S.tab==='radio')$('lanes').innerHTML='<div class="empty">Ładowanie katalogu stacji…</div>';
- try{S.stations=(await api(path)).filter(s=>s.url_resolved||s.url).map(mapSt);S.netErr=false;store.set('lastQ',[path,label]);msg(label+': '+S.stations.length+' stacji');if(!quiet)setTab('radio');else render()}
+ try{const all=(await api(path)).filter(s=>s.url_resolved||s.url).map(mapSt);S.stations=location.protocol==='https:'?all.filter(s=>!badHttp(s.url)):all;const hid=all.length-S.stations.length;S.netErr=false;store.set('lastQ',[path,label]);msg(label+': '+S.stations.length+' stacji'+(hid?' (ukryto '+hid+' nadających tylko po HTTP, przeglądarka ich nie zagra)':''));if(!quiet)setTab('radio');else render()}
  catch(e){S.stations=[];S.netErr=true;if(!quiet)setTab('radio');else render();msg('Brak połączenia z katalogiem Radio Browser')}
 }
 $('quick').onclick=e=>{const b=e.target.closest('button');if(b)loadStations(QUICK[b.dataset.q][1],QUICK[b.dataset.q][0])};
@@ -464,7 +465,7 @@ async function playStation(st){
  if(S.curSt!==st)return;
  if(ok){setMode('play');conn('Połączono','ok');S.listen=Date.now();msg('Słuchasz: '+st.name+(S.el===raP?' (analizator niedostępny dla tej stacji)':''));$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),20000)}
- else{S.el=null;setMode('stop');conn('Błąd','err');msg('Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
+ else{S.el=null;setMode('stop');conn('Błąd','err');msg(location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP, a przeglądarka blokuje to na stronie HTTPS. Wybierz inną wersję tej stacji.':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
  render();renderMine();
 }
 async function pollMeta(st){
