@@ -14,6 +14,14 @@ function create() {
     webPreferences: { contextIsolation: true, allowRunningInsecureContent: true, backgroundThrottling: false }
   });
   Menu.setApplicationMenu(null);
+  // Strumienie radia: dodaj zgodę CORS, żeby mierniki i korektor dostały dźwięk z każdej stacji.
+  win.webContents.session.webRequest.onHeadersReceived((d, cb) => {
+    if (d.resourceType !== 'media' || /strzygatv\.github\.io/.test(d.url)) return cb({});
+    const h = {};
+    for (const k of Object.keys(d.responseHeaders || {})) if (!/^access-control-allow-/i.test(k)) h[k] = d.responseHeaders[k];
+    h['Access-Control-Allow-Origin'] = ['*'];
+    cb({ responseHeaders: h });
+  });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop');
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });

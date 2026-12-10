@@ -18,6 +18,11 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.util.HashMap;
+import java.util.Map;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -50,7 +55,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -60,6 +65,43 @@ public class MainActivity extends Activity {
                 if ("file".equals(u.getScheme())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
+            }
+            /** Pośrednik dla strumieni radia: dodaje zgodę CORS, żeby mierniki i korektor dostały dźwięk. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!"kye.proxy".equals(u.getHost())) return null;
+                Map<String, String> h = new HashMap<>();
+                h.put("Access-Control-Allow-Origin", "*");
+                h.put("Cache-Control", "no-cache");
+                try {
+                    String target = u.getQueryParameter("u");
+                    HttpURLConnection c = null;
+                    for (int i = 0; i < 6 && target != null; i++) {
+                        c = (HttpURLConnection) new java.net.URL(target).openConnection();
+                        c.setInstanceFollowRedirects(false);
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(30000);
+                        c.setRequestProperty("User-Agent", "KillYourEars/1.0");
+                        c.setRequestProperty("Icy-MetaData", "0");
+                        int code = c.getResponseCode();
+                        if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
+                            target = new java.net.URL(new java.net.URL(target), c.getHeaderField("Location")).toString();
+                            c.disconnect(); c = null; continue;
+                        }
+                        break;
+                    }
+                    if (c == null) return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", h, null);
+                    int code = c.getResponseCode();
+                    if (code >= 400) return new WebResourceResponse("text/plain", "utf-8", code, "Error", h, null);
+                    String ct = c.getContentType();
+                    if (ct == null || ct.isEmpty() || ct.startsWith("text/html")) ct = "audio/mpeg";
+                    if (ct.contains(";")) ct = ct.substring(0, ct.indexOf(';')).trim();
+                    InputStream in = c.getInputStream();
+                    return new WebResourceResponse(ct, null, 200, "OK", h, in);
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", h, null);
+                }
             }
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {

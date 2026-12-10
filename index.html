@@ -157,6 +157,8 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
  .row canvas{width:80px}.lh{flex-wrap:wrap}
  .mb{height:auto;min-height:40px;padding:0 4px}.mb>button{height:40px;padding:0 10px;font-size:14px}.mb .brand{display:none}#bInst{height:30px!important}
  .vz{height:auto;display:flex;flex-direction:column}.vz canvas{position:relative;inset:auto;height:150px;display:block}.vzb{position:static;opacity:1;justify-content:flex-end;margin-bottom:4px;order:-1}.vzb button{height:32px;font-size:12px;padding:0 10px}
+ .tr{gap:6px}.tb{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.tb button{width:auto!important;min-width:0;height:50px;font-size:clamp(15px,5vw,22px)!important}
+ .lcd{flex:1 1 100%;min-width:0;justify-content:center}.np{flex:1 1 100%;min-width:0}.vol{flex:1 1 100%;display:flex;align-items:center;gap:8px}.vol input{flex:1;min-width:0}.met{flex:1 1 100%;width:auto}
  .dd{max-width:calc(100vw - 8px);max-height:75vh;overflow:auto}.dd button{height:38px;font-size:14px}
 }
 </style>
@@ -470,7 +472,8 @@ async function playFile(it){
  try{await fa.play();setMode('play');conn('');msg('Odtwarzam: '+it.title)}catch(e){setMode('stop');msg('Nie mogę odtworzyć: '+it.file.name)}
  render();renderMine();waveFor(it);
 }
-const streamUrl=u=>!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
+const KPROXY=/KyeProxy\//.test(navigator.userAgent);
+const streamUrl=u=>KPROXY?'https://kye.proxy/s?u='+encodeURIComponent(u):!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
 let metaT=0;
 async function playStation(st){
  if(!st)return;initCtx();ctx&&ctx.state==='suspended'&&ctx.resume();
@@ -699,7 +702,7 @@ function vuMeter(g,x,y,w,h,s,lab){
  const fx=x+16,fy=y+14,fw=w-32,fh=h-28;
  g.save();rr(g,fx,fy,fw,fh,5);g.clip();
  const bl=g.createRadialGradient(fx+fw/2,fy+fh*.75,fh*.1,fx+fw/2,fy+fh*.6,fw*.75);bl.addColorStop(0,'#fff6d8');bl.addColorStop(.45,'#f6dc9c');bl.addColorStop(.8,'#d9a95a');bl.addColorStop(1,'#8a5f28');g.fillStyle=bl;g.fillRect(fx,fy,fw,fh);
- const px=fx+fw/2,py=fy+fh*1.02,R=Math.min(fh*.86,fw*.62),A0=-0.85,A1=0.85,ang=f=>A0+(A1-A0)*f;
+ const px=fx+fw/2,py=fy+fh*1.02,R=Math.min(fh*.86,fw*.52),A0=-0.85,A1=0.85,ang=f=>A0+(A1-A0)*f;
  g.lineCap='round';g.strokeStyle='#2a1d10';g.lineWidth=1.4;g.beginPath();g.arc(px,py,R*.86,-Math.PI/2+A0,-Math.PI/2+ang(vuF(0)));g.stroke();
  g.strokeStyle='#c4161c';g.lineWidth=4;g.beginPath();g.arc(px,py,R*.86+1.6,-Math.PI/2+ang(vuF(0)),-Math.PI/2+A1);g.stroke();
  const marks=[-20,-10,-7,-5,-3,-2,-1,0,1,2,3],big=new Set([-20,-10,-7,-5,-3,0,3]);
@@ -707,9 +710,9 @@ function vuMeter(g,x,y,w,h,s,lab){
  for(const m of marks){const a=ang(vuF(m)),sn=Math.sin(a),cs=Math.cos(a),r0=R*.86,r1=r0+(big.has(m)?R*.1:R*.06),c=m>0?'#c4161c':'#2a1d10';g.strokeStyle=c;g.lineWidth=big.has(m)?1.8:1.1;g.beginPath();g.moveTo(px+sn*r0,py-cs*r0);g.lineTo(px+sn*r1,py-cs*r1);g.stroke();
   if(big.has(m)){g.fillStyle=c;g.fillText(m>0?'+'+m:String(Math.abs(m)),px+sn*(R*1.04),py-cs*(R*1.04))}}
  for(let p=0;p<=100;p+=20){const a=ang(p/100*vuF(0)/vuF(0)*vuF(0)/1);void a}
- g.fillStyle='#2a1d10';g.font=`800 ${Math.max(12,R*.2)}px Georgia,"Times New Roman",serif`;g.fillText('VU',px,py-R*.55);
+ g.fillStyle='#2a1d10';g.font=`800 ${Math.max(12,R*.2)}px Georgia,"Times New Roman",serif`;g.fillText('VU',px,py-R*.6);
  g.font=`700 ${Math.max(9,R*.09)}px "Segoe UI",system-ui,sans-serif`;g.fillText(lab,fx+16,fy+14);g.fillStyle='#c4161c';g.fillText('PEAK',fx+fw-34,fy+14);
- g.fillStyle='#5a4128';g.font=`600 ${Math.max(8,R*.075)}px "Segoe UI",system-ui,sans-serif`;g.fillText('KILL YOUR EARS',px,py-R*.37);
+ g.fillStyle='#5a4128';g.font=`600 ${Math.max(8,R*.075)}px "Segoe UI",system-ui,sans-serif`;g.fillText('KILL YOUR EARS',px,py-R*.43);
  const on=s.clip>0;const lg=g.createRadialGradient(fx+fw-14,fy+14,0,fx+fw-14,fy+14,on?12:5);lg.addColorStop(0,on?'#ffd0c8':'#7a2a22');lg.addColorStop(.35,on?'#ff3b30':'#4a1612');lg.addColorStop(1,on?'#ff3b3000':'#2a0c0a');g.fillStyle=lg;g.beginPath();g.arc(fx+fw-14,fy+14,on?12:4.5,0,7);g.fill();
  const na=ang(s.ang),sn=Math.sin(na),cs=Math.cos(na),L=R*1.02;
  g.save();g.strokeStyle='#0000004d';g.lineWidth=2.2;g.filter='blur(2px)';g.beginPath();g.moveTo(px+4,py+2);g.lineTo(px+4+sn*L,py+6-cs*L);g.stroke();g.restore();
