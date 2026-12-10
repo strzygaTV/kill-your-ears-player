@@ -1,0 +1,27 @@
+{
+  "name": "kill-your-ears-player",
+  "productName": "KILL YOUR EARS player",
+  "version": "1.0.0",
+  "description": "strzygatv KILL YOUR EARS player - radio internetowe i odtwarzacz audio",
+  "author": "strzygaTV",
+  "main": "main.js",
+  "build": {
+    "appId": "tv.strzyga.killyourears",
+    "productName": "KILL YOUR EARS player",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "icon.png", "app/**"],
+    "win": { "target": ["nsis", "portable"], "icon": "icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "KILL YOUR EARS player",
+      "artifactName": "KillYourEars-Setup-${version}.${ext}"
+    },
+    "portable": { "artifactName": "KillYourEars-Portable-${version}.${ext}" }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

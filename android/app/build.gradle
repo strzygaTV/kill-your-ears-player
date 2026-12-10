@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'tv.strzyga.killyourears'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'tv.strzyga.killyourears'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('APP_CODE') ?: '1')
+        versionName System.getenv('APP_VERSION') ?: '1.0.0'
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,73 @@
+name: Buduj aplikacje
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Wersja i plik offline
+        shell: bash
+        run: |
+          V="${GITHUB_REF_NAME#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || V="1.0.${GITHUB_RUN_NUMBER}"
+          mkdir -p desktop/app && cp index.html desktop/app/index.html
+          cd desktop && npm pkg set version="$V"
+      - name: Buduj EXE (instalator + portable)
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/dist/*.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Buduj APK
+        run: |
+          V="${GITHUB_REF_NAME#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || V="1.0.${GITHUB_RUN_NUMBER}"
+          export APP_VERSION="$V" APP_CODE="${GITHUB_RUN_NUMBER}"
+          cp index.html android/app/src/main/assets/index.html
+          gradle -p android assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk "KillYourEars-${V}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: KillYourEars-*.apk
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Nazwa wydania
+        id: tag
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; else echo "tag=v1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"; fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: KILL YOUR EARS player ${{ steps.tag.outputs.tag }}
+          make_latest: true
+          body: |
+            **Windows:** `KillYourEars-Setup-*.exe` (instalator) albo `KillYourEars-Portable-*.exe` (bez instalacji).
+            **Android:** `KillYourEars-*.apk` – zezwól na instalację z nieznanych źródeł.
+            Aplikacje ładują zawsze najnowszą wersję odtwarzacza z internetu; bez sieci działa wersja wbudowana.
+          files: out/*

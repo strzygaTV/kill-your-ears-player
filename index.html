@@ -321,7 +321,8 @@ $('rc').insertAdjacentHTML('beforeend',COUNTRIES.map(([c,n])=>`<option value="${
 $('rt').insertAdjacentHTML('beforeend',TAGS.map(t=>`<option>${t}</option>`).join(''));
 const QUICK=[['Top świat','/json/stations/topclick/150?hidebroken=true'],['Top Polska','/json/stations/search?countrycode=PL&order=clickcount&reverse=true&hidebroken=true&limit=150'],['Metal','/json/stations/search?tag=metal&order=clickcount&reverse=true&hidebroken=true&limit=150'],['Najwyżej oceniane','/json/stations/topvote/100?hidebroken=true']];
 $('quick').innerHTML=QUICK.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('');
-const badHttp=u=>/^http:\/\/(\d+\.\d+\.\d+\.\d+|[^/]+:\d+)(\/|$)/i.test(u);
+const IN_APP=/KillYourEarsApp/.test(navigator.userAgent);
+const badHttp=u=>!IN_APP&&/^http:\/\/(\d+\.\d+\.\d+\.\d+|[^/]+:\d+)(\/|$)/i.test(u);
 async function loadCountries(){try{const d=await api('/json/countries?hidebroken=true');const dn=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['pl'],{type:'region'}):null;const nm=c=>{try{return dn&&dn.of(c.iso_3166_1)||c.name}catch(e){return c.name}};const list=d.filter(c=>c.iso_3166_1&&c.stationcount>0).map(c=>[c.iso_3166_1,nm(c),c.stationcount]).sort((a,b)=>a[1].localeCompare(b[1],'pl'));const cur=$('rc').value;$('rc').innerHTML='<option value="">Cały świat ('+list.reduce((t,c)=>t+c[2],0).toLocaleString('pl-PL')+' stacji)</option>'+list.map(([c,n,k])=>`<option value="${esc(c)}">${esc(n)} (${k})</option>`).join('');$('rc').value=cur}catch(e){}}
 const mapSt=s=>({id:s.stationuuid,name:(s.name||'').trim()||'Bez nazwy',url:s.url_resolved||s.url,icon:s.favicon,cc:s.countrycode,country:s.country,tags:(s.tags||'').split(',').filter(Boolean).slice(0,3).join(', '),codec:s.codec,br:s.bitrate,votes:s.votes,hls:s.hls,homepage:s.homepage});
 async function loadStations(path,label,quiet){
@@ -460,7 +461,7 @@ async function playFile(it){
  try{await fa.play();setMode('play');conn('');msg('Odtwarzam: '+it.title)}catch(e){setMode('stop');msg('Nie mogę odtworzyć: '+it.file.name)}
  render();renderMine();waveFor(it);
 }
-const streamUrl=u=>location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
+const streamUrl=u=>!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
 let metaT=0;
 async function playStation(st){
  if(!st)return;initCtx();ctx&&ctx.state==='suspended'&&ctx.resume();
@@ -575,7 +576,7 @@ const CMDS=()=>[
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
  {g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},
  {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
- {g:'pomoc',n:'Zainstaluj aplikację',a:installApp},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
+ ...(IN_APP?[]:[{g:'pomoc',n:'Zainstaluj aplikację',a:installApp}]),{g:'pomoc',n:'Pobierz aplikację (Android APK / Windows EXE)',a:()=>{const a=document.createElement('a');a.href='https://github.com/strzygaTV/kill-your-ears-player/releases/latest';a.target='_blank';a.rel='noopener';a.click()}},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
 let ddEl=null;
 function closeDD(){ddEl&&ddEl.remove();ddEl=null;document.querySelectorAll('.mb>button').forEach(b=>b.classList.remove('open'))}
 $('mb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const was=b.classList.contains('open');closeDD();if(was)return;
@@ -753,7 +754,7 @@ document.querySelector('.vzb').addEventListener('click',e=>{const b=e.target.clo
 $('vzX').onclick=()=>{C.vizOn=false;applyCfg()};
 
 /* ---------- PWA ---------- */
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').classList.remove('hide')});
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!IN_APP)$('bInst').classList.remove('hide')});
 addEventListener('appinstalled',()=>{instEv=null;$('bInst').classList.add('hide');msg('Aplikacja zainstalowana')});
 function installApp(){if(instEv){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;$('bInst').classList.add('hide')})}else dialog(`<h3>Zainstaluj aplikację</h3><p class="note" style="font-size:12px">Android (Chrome, Opera): menu ⋮ → „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.<br>Komputer (Chrome, Edge, Opera): ikona instalacji na końcu paska adresu.<br>iPhone (Safari): Udostępnij → „Do ekranu początkowego”.<br><br>Aplikacja aktualizuje się sama przy każdym uruchomieniu z internetem.</p><div class="act"><button class="on" data-close>OK</button></div>`)}
 $('bInst').onclick=installApp;
