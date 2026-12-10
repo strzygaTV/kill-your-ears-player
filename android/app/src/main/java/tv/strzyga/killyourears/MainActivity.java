@@ -41,12 +41,13 @@ public class MainActivity extends Activity {
     private static final int PICK = 41;
     private static final int TREE = 43;
     private static final String AUD = "(?i).*\\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|webm)$";
-    private WebView web;
+    WebView web;
     private ValueCallback<Uri[]> pending;
     private PermissionRequest camReq;
     private static final int CAM = 42;
     private static final int LIB = 44;
     private volatile boolean forceFolder = false;
+    private boolean askedNotif = false;
 
     /** Most dla strony: wybór folderu i biblioteka muzyki z telefonu. */
     public class Bridge {
@@ -56,7 +57,17 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) loadLibrary();
             else requestPermissions(new String[]{ perm }, LIB);
         }); }
-        @JavascriptInterface public int version() { return 6; }
+        @JavascriptInterface public int version() { return 7; }
+        @JavascriptInterface public void media(String t, String a, boolean play) { runOnUiThread(() -> {
+            PlayerService.title = t == null ? "" : t; PlayerService.sub = a == null ? "" : a; PlayerService.playing = play;
+            if (PlayerService.inst != null) { PlayerService.inst.update(); return; }
+            if (!play) return;
+            if (Build.VERSION.SDK_INT >= 33 && !askedNotif && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                askedNotif = true; requestPermissions(new String[]{ "android.permission.POST_NOTIFICATIONS" }, 45);
+            }
+            Intent i = new Intent(MainActivity.this, PlayerService.class);
+            try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (Exception e) { }
+        }); }
     }
 
     private void loadLibrary() {
@@ -136,6 +147,7 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(Color.parseColor("#17191D"));
         w.setNavigationBarColor(Color.parseColor("#17191D"));
         web = new WebView(this);
+        PlayerService.act = this;
         web.setBackgroundColor(Color.parseColor("#17191D"));
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -145,7 +157,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -315,5 +327,5 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
     }
 
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { PlayerService.act = null; try { stopService(new Intent(this, PlayerService.class)); } catch (Exception e) { } if (web != null) web.destroy(); super.onDestroy(); }
 }
