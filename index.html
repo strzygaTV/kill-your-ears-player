@@ -576,7 +576,7 @@ document.querySelector('.keys').onclick=e=>{const b=e.target.closest('button');i
 
 /* ---------- menus & palette ---------- */
 const CMDS=()=>[
- {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},
+ {g:'plik',n:'Dodaj folder…',a:()=>$('inD').click()},{g:'plik',n:'Dodaj pliki…',a:()=>$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},{g:'plik',n:'Skanuj kod QR z komputera',a:scanQR},
  {g:'odtw',n:S.mode==='play'?'Pauza':'Odtwarzaj',k:'Spacja',a:toggle},{g:'odtw',n:'Stop',a:stop},{g:'odtw',n:'Następny',k:'Ctrl+→',a:()=>next(false)},{g:'odtw',n:'Poprzedni',k:'Ctrl+←',a:prev},
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
@@ -809,12 +809,34 @@ async function syncNow(push){
 function syncSoon(){clearTimeout(syncT);if(tok())syncT=setTimeout(()=>syncNow(true),1500)}
 setInterval(()=>{if(!document.hidden)syncNow(false)},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow(false)});
+/* ---------- parowanie QR ---------- */
+const BASE='https://strzygatv.github.io/kill-your-ears-player/';
+const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
+const pairUrl=()=>BASE+'#sync='+encodeURIComponent(tok())+'.'+encodeURIComponent(store.get('gistId',''));
+async function drawQR(el){try{if(!window.qrcode)await loadJs('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(pairUrl());q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:3,scalable:true})}catch(e){el.textContent='Nie mogę wygenerować kodu QR bez internetu.'}}
+function applyPair(text){const m=String(text).match(/#sync=([^.&\s]+)\.?([^&\s]*)/);if(!m)return false;store.set('ghtoken',decodeURIComponent(m[1]));store.set('gistId',decodeURIComponent(m[2]||''));msg('Połączono z drugim urządzeniem, synchronizuję…');syncNow(false);return true}
+function checkPairHash(){if(/^#sync=/.test(location.hash)){applyPair(location.hash);history.replaceState(null,'','#radio');return true}return false}
+addEventListener('hashchange',checkPairHash);
+async function scanQR(){let stream=null,stop=false;const close=dialog(`<h3>Skanuj kod QR z komputera</h3><video id="qv" playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:4px"></video><p class="note" id="qn">Skieruj aparat na kod QR wyświetlony na komputerze (Synchronizacja ulubionych).</p><div class="act"><button data-close>Anuluj</button></div>`,(d,cl,ov)=>{ov._onclose=()=>{stop=true;stream&&stream.getTracks().forEach(t=>t.stop())}});
+ const v=$('qv'),n=$('qn');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});v.srcObject=stream;await v.play()}catch(e){n.textContent='Brak dostępu do aparatu. Zezwól aplikacji na aparat albo zeskanuj kod zwykłym aparatem telefonu.';return}
+ let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+ if(!det){try{if(!window.jsQR)await loadJs('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js')}catch(e){n.textContent='Nie mogę wczytać czytnika QR bez internetu.';return}}
+ const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+ const tick=async()=>{if(stop)return;let txt=null;
+  try{if(det){const r=await det.detect(v);if(r[0])txt=r[0].rawValue}else if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;g.drawImage(v,0,0);const im=g.getImageData(0,0,cv.width,cv.height);const r=jsQR(im.data,cv.width,cv.height);if(r)txt=r.data}}catch(e){}
+  if(txt&&applyPair(txt)){close();return}if(txt)n.textContent='To nie jest kod z odtwarzacza KILL YOUR EARS.';setTimeout(tick,250)};
+ tick()}
+
 function syncDlg(){const has=!!tok();dialog(`<h3>Synchronizacja ulubionych</h3>
 <p class="note" style="font-size:12px">Ulubione stacje i utwory zapisują się w prywatnym schowku (Gist) na Twoim koncie GitHub. Wpisz ten sam token na komputerze i w telefonie, a listy będą się same uzupełniać, co minutę i po każdej zmianie.</p>
 <p class="note" style="font-size:12px">1. Otwórz <a href="https://github.com/settings/tokens/new?scopes=gist&description=KILL%20YOUR%20EARS%20sync" target="_blank" rel="noopener" style="color:var(--ac)">stronę tworzenia tokenu</a> (zaznaczone jest tylko „gist”), ustaw ważność „No expiration” i kliknij „Generate token”.<br>2. Skopiuj token (zaczyna się od ghp_) i wklej poniżej.</p>
+${has?'<div style="display:grid;grid-template-columns:180px 1fr;gap:10px;align-items:center"><div id="qrBox" style="background:#fff;border-radius:6px;padding:4px;width:180px;height:180px"></div><p class="note" style="font-size:12px;margin:0"><b style="color:var(--tx)">Połącz telefon:</b> w aplikacji na telefonie otwórz „☁ Synchronizacja” → „Skanuj kod QR” i nakieruj aparat na ten kod. Możesz też zeskanować go zwykłym aparatem i wybrać otwarcie w aplikacji KILL YOUR EARS.<br><br>Kod zawiera Twój token, nie pokazuj go obcym.</p></div>':'<p class="note" style="font-size:12px;margin:0"><b style="color:var(--tx)">Masz już synchronizację na innym urządzeniu?</b> Zeskanuj stamtąd kod QR przyciskiem poniżej, bez tokenu.</p>'}
+<button id="qrScan">📷 Skanuj kod QR z innego urządzenia</button>
 <input id="tkIn" type="password" placeholder="${has?'Token zapisany na tym urządzeniu':'ghp_…'}" autocomplete="off" aria-label="Token GitHub">
 <div class="act">${has?'<button id="tkOff">Rozłącz to urządzenie</button>':''}<button data-close>Zamknij</button><button class="on" id="tkOk">${has?'Synchronizuj teraz':'Połącz'}</button></div>`,(d,close)=>{
- d.querySelector('#tkOk').onclick=async()=>{const v=d.querySelector('#tkIn').value.trim();if(v){store.set('ghtoken',v);store.set('gistId','')}if(!tok()){msg('Wklej token');return}close();await syncNow(true);msg($('syncS').textContent)};
+ d.querySelector('#tkOk').onclick=async()=>{const v=d.querySelector('#tkIn').value.trim();if(v){store.set('ghtoken',v);store.set('gistId','')}if(!tok()){msg('Wklej token');return}close();await syncNow(true);msg($('syncS').textContent);if(tok())syncDlg()};
+ d.querySelector('#qrScan').onclick=()=>{close();scanQR()};if(has){const qb=d.querySelector('#qrBox');(store.get('gistId','')?Promise.resolve():findGist().catch(()=>{})).then(()=>drawQR(qb))}
  const off=d.querySelector('#tkOff');if(off)off.onclick=()=>{store.set('ghtoken','');store.set('gistId','');syncLbl('');close();msg('Synchronizacja wyłączona na tym urządzeniu')}})}
 $('syncS').onclick=syncDlg;
 
@@ -836,7 +858,7 @@ async function pumpCovers(){if(cBusy||!cq.length)return;cBusy=true;const f=cq.sh
 function showCover(it){const c=$('cover');const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=it.pic||it.cover}
 
 /* ---------- start ---------- */
-applyCfg();renderTree();renderMine();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
+applyCfg();renderTree();renderMine();checkPairHash();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
 const lq=store.get('lastQ',null);loadStations(lq?lq[0]:QUICK[0][1],lq?lq[1]:QUICK[0][0],true);loadCountries();
 const ls=store.get('lastSt',null);

@@ -1,7 +1,10 @@
 package tv.strzyga.killyourears;
 
 import android.app.Activity;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -22,6 +25,8 @@ public class MainActivity extends Activity {
     private static final int PICK = 41;
     private WebView web;
     private ValueCallback<Uri[]> pending;
+    private PermissionRequest camReq;
+    private static final int CAM = 42;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -57,6 +62,13 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> {
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) r.grant(r.getResources());
+                    else { camReq = r; requestPermissions(new String[]{ Manifest.permission.CAMERA }, CAM); }
+                });
+            }
+            @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (pending != null) pending.onReceiveValue(null);
                 pending = cb;
@@ -69,7 +81,10 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (state != null) web.restoreState(state); else web.loadUrl(URL);
+        Uri in = getIntent() != null ? getIntent().getData() : null;
+        if (in != null) web.loadUrl(in.toString());
+        else if (state != null) web.restoreState(state);
+        else web.loadUrl(URL);
     }
 
     @Override
@@ -85,6 +100,20 @@ public class MainActivity extends Activity {
         }
         pending.onReceiveValue(out);
         pending = null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i != null && i.getData() != null) web.loadUrl(i.getData().toString());
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == CAM && camReq != null) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) camReq.grant(camReq.getResources()); else camReq.deny();
+            camReq = null;
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
