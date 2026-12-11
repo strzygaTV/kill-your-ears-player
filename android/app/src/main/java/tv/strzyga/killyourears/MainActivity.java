@@ -177,11 +177,12 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         KyeService.act = this;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
-            && !getSharedPreferences("app", MODE_PRIVATE).getBoolean("askedNotif", false)) {
-            getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("askedNotif", true).apply();
+            && !getSharedPreferences("app", MODE_PRIVATE).getBoolean("askedNotif2", false)) {
+            getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("askedNotif2", true).apply();
             requestPermissions(new String[]{ "android.permission.POST_NOTIFICATIONS" }, 45);
         }
         try { startService(new Intent(this, KyeService.class)); } catch (Exception e) { }
+        connectCtl();
         web.setBackgroundColor(Color.parseColor("#17191D"));
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -400,7 +401,7 @@ public class MainActivity extends Activity {
        strona przestaje rysować wskaźniki, a usługa nie wysyła co sekundę stanu. Muzyka gra dalej w KyeService. */
     static volatile boolean fg = false;
     @Override protected void onStart() {
-        super.onStart(); fg = true;
+        super.onStart(); fg = true; connectCtl();
         if (web != null) { web.onResume(); web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(false)", null); }
         if (KyeService.inst != null) KyeService.inst.emit();
     }
@@ -414,5 +415,19 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
     }
 
-    @Override protected void onDestroy() { KyeService.act = null; try { if (KyeService.inst == null || KyeService.inst.player == null || !KyeService.inst.player.getPlayWhenReady()) stopService(new Intent(this, KyeService.class)); } catch (Exception e) { } if (web != null) web.destroy(); super.onDestroy(); }
+    /* Media3 pokazuje powiadomienie (mini player na belce i na ekranie blokady) dopiero,
+       gdy do sesji jest podłączony MediaController. Bez tego muzyka grała, ale bez playera. */
+    private com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController> ctlF;
+    private void connectCtl() {
+        try {
+            if (ctlF != null) return;
+            androidx.media3.session.SessionToken t = new androidx.media3.session.SessionToken(this, new android.content.ComponentName(this, KyeService.class));
+            final com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController> f = new androidx.media3.session.MediaController.Builder(this, t).buildAsync();
+            ctlF = f;
+            android.os.Handler mh = new android.os.Handler(android.os.Looper.getMainLooper());
+            f.addListener(() -> { try { f.get(); } catch (Exception e) { if (ctlF == f) ctlF = null; mh.postDelayed(this::connectCtl, 1500); } }, mh::post);
+        } catch (Exception e) { ctlF = null; }
+    }
+
+    @Override protected void onDestroy() { if (ctlF != null) { androidx.media3.session.MediaController.releaseFuture(ctlF); ctlF = null; } KyeService.act = null; try { if (KyeService.inst == null || KyeService.inst.player == null || !KyeService.inst.player.getPlayWhenReady()) stopService(new Intent(this, KyeService.class)); } catch (Exception e) { } if (web != null) web.destroy(); super.onDestroy(); }
 }
