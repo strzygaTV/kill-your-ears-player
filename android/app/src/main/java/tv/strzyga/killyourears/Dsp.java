@@ -20,6 +20,7 @@ public class Dsp extends BaseAudioProcessor {
     private double[][] cf = new double[0][];       // b0 b1 b2 a1 a2
     private double[][] st = new double[0][];       // stan [filtr*kanał][2]
     private float preG = 1, gL = 1, gR = 1;
+    private float[] monoBuf = new float[4096];
 
     // pomiar
     private static final Object M = new Object();
@@ -84,7 +85,7 @@ public class Dsp extends BaseAudioProcessor {
         ByteBuffer out = replaceOutputBuffer(len);
         double[][] f = cf, s = st; int nf = f.length;
         float lp = 0, rp = 0; double ls = 0, rs = 0; int frames = 0;
-        float[] mono = new float[len / 2 / ch + 1]; int mi = 0;
+        int need = len / 2 / ch + 1; if (monoBuf.length < need) monoBuf = new float[need]; float[] mono = monoBuf; int mi = 0;
         while (inb.remaining() >= 2 * ch) {
             float sum = 0;
             for (int c = 0; c < ch; c++) {

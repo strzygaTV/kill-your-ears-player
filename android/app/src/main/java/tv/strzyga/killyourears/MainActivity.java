@@ -396,6 +396,19 @@ public class MainActivity extends Activity {
     /* Muzyka gra dalej po zminimalizowaniu: celowo nie wstrzymujemy WebView w onPause. */
     @Override protected void onPause() { super.onPause(); }
 
+    /* Oszczędzanie baterii: gdy aplikacja nie jest widoczna (ekran wyłączony, inna apka na wierzchu),
+       strona przestaje rysować wskaźniki, a usługa nie wysyła co sekundę stanu. Muzyka gra dalej w KyeService. */
+    static volatile boolean fg = false;
+    @Override protected void onStart() {
+        super.onStart(); fg = true;
+        if (web != null) { web.onResume(); web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(false)", null); }
+        if (KyeService.inst != null) KyeService.inst.emit();
+    }
+    @Override protected void onStop() {
+        super.onStop(); fg = false;
+        if (web != null) { web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(true)", null); web.onPause(); }
+    }
+
     @Override
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);

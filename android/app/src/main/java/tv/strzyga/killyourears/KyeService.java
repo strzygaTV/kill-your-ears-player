@@ -105,7 +105,7 @@ public class KyeService extends MediaLibraryService {
         h.postDelayed(tick, 1000);
     }
 
-    private final Runnable tick = new Runnable() { @Override public void run() { if (player != null && player.isPlaying()) emit(); if (h != null) h.postDelayed(this, 1000); } };
+    private final Runnable tick = new Runnable() { @Override public void run() { if (player != null && player.isPlaying() && MainActivity.fg) emit(); if (h != null) h.postDelayed(this, MainActivity.fg ? 1000 : 5000); } };
 
     @Nullable @Override public MediaLibrarySession onGetSession(MediaSession.ControllerInfo c) { return session; }
 
