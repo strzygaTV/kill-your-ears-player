@@ -49,7 +49,17 @@ jobs:
           V="${GITHUB_REF_NAME#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || V="1.0.${GITHUB_RUN_NUMBER}"
           export APP_VERSION="$V" APP_CODE="${GITHUB_RUN_NUMBER}"
           mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
-          if [ -n "$KYE_KEY" ]; then openssl enc -d -aes-256-cbc -pbkdf2 -in android/kye-release.jks.enc -out android/kye-release.jks -pass env:KYE_KEY; else echo "::warning::Brak sekretu KYE_KEY - APK podpisany kluczem tymczasowym"; fi
+          if [ -n "$KYE_KEY" ]; then
+            if [ ! -f android/kye-release.jks.enc ]; then
+              # pierwszy raz: stały klucz podpisu, zaszyfrowany hasłem z sekretu i zapisany w repo
+              keytool -genkeypair -keystore android/kye-release.jks -storetype PKCS12 -storepass:env KYE_KEY -keypass:env KYE_KEY -alias kye -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=strzygaTV KILL YOUR EARS, O=strzygaTV, C=PL"
+              openssl enc -aes-256-cbc -pbkdf2 -salt -in android/kye-release.jks -out android/kye-release.jks.enc -pass env:KYE_KEY
+              git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+              git add android/kye-release.jks.enc && git commit -m "Stały klucz podpisu APK (zaszyfrowany)" && git push origin HEAD:main
+            else
+              openssl enc -d -aes-256-cbc -pbkdf2 -in android/kye-release.jks.enc -out android/kye-release.jks -pass env:KYE_KEY
+            fi
+          else echo "::warning::Brak sekretu KYE_KEY - APK podpisany kluczem tymczasowym"; fi
           gradle -p android assembleRelease --no-daemon
           rm -f android/kye-release.jks
           cp android/app/build/outputs/apk/release/app-release.apk "KillYourEars-${V}.apk"
