@@ -394,7 +394,29 @@ async function loadStations(path,label,quiet){
  catch(e){S.stations=[];S.netErr=true;if(!quiet)setTab('radio');else render();msg('Brak połączenia z katalogiem Radio Browser')}
 }
 $('quick').onclick=e=>{const b=e.target.closest('button');if(b)loadStations(QUICK[b.dataset.q][1],QUICK[b.dataset.q][0])};
-$('rf').onsubmit=e=>{e.preventDefault();const q=$('rq').value.trim(),c=$('rc').value,t=$('rt').value;
+/* Mądre wyszukiwanie: cała fraza + pojedyncze słowa w nazwie i gatunkach, potem ranking podobieństwa. */
+const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();
+const STOPW=new Set(['radio','radia','fm','am','the','stacja','stacje','online','station','web','internet','internetowe','music','muzyka','i','a','w','z','na','of','and','24','7']);
+function sim(a,b){if(a===b)return 1;if(a.length<3||b.length<3)return 0;const g=x=>{const m=new Map();for(let i=0;i<x.length-1;i++){const k=x.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m};const A=g(a),Bm=g(b);let n=0;for(const[k,v]of A)n+=Math.min(v,Bm.get(k)||0);return 2*n/(a.length+b.length-2)}
+async function smartSearch(q,c,t){
+ const qn=norm(q),words=qn.split(' ').filter(w=>w&&!STOPW.has(w)),base={order:'clickcount',reverse:'true',hidebroken:'true'};if(c)base.countrycode=c;if(t)base.tag=t;
+ const mk=o=>'/json/stations/search?'+new URLSearchParams(Object.assign({},base,o));
+ const paths=[mk({name:q,limit:'200'})];
+ for(const w of words.slice(0,4)){paths.push(mk({name:w,limit:'250'}));if(!t)paths.push(mk({tag:w,limit:'150'}))}
+ if(words.length>1&&!t)paths.push(mk({tag:words.join(' '),limit:'150'}));
+ S.label=q;msg('Szukam: '+q+'…');if(S.tab==='radio')$('lanes').innerHTML='<div class="empty">Szukam stacji…</div>';
+ const res=await Promise.all(paths.map(p=>api(p).catch(()=>null)));if(res.every(r=>r===null))throw new Error('net');
+ const map=new Map();for(const r of res)for(const st of r||[])if((st.url_resolved||st.url)&&!map.has(st.stationuuid))map.set(st.stationuuid,st);
+ const sc=st=>{const nm=norm(st.name),tg=norm(st.tags),nw=nm.split(' ');let v=0;if(qn&&nm.includes(qn))v+=100;if(qn&&nm===qn)v+=60;
+  for(const w of words){if(nw.includes(w))v+=30;else if(nm.includes(w))v+=20;else if(tg.split(' ').includes(w))v+=14;else if(tg.includes(w))v+=8;else{const best=Math.max(0,...nw.map(x=>sim(x,w)));if(best>.6)v+=12*best}}
+  if(words.length&&words.every(w=>nm.includes(w)||tg.includes(w)))v+=40;return v+Math.log10((st.clickcount||0)+1)*3};
+ const all=[...map.values()].map(st=>[sc(st),st]).filter(([v])=>v>=8||!words.length).sort((a,b)=>b[0]-a[0]).slice(0,300).map(([,st])=>mapSt(st));
+ return all}
+$('rf').onsubmit=async e=>{e.preventDefault();const q=$('rq').value.trim(),c=$('rc').value,t=$('rt').value;
+ if(q.length>=2){const lbl=[q,c,t].filter(Boolean).join(' · ');try{const all=await smartSearch(q,c,t);if($('rq').value.trim()!==q)return;S.label=lbl;
+   S.stations=location.protocol==='https:'?all.filter(s=>!badHttp(s.url)):all;const hid=all.length-S.stations.length;S.netErr=false;
+   msg(lbl+': '+S.stations.length+' stacji'+(hid?' (ukryto '+hid+' nadających tylko po HTTP — w aplikacji na telefon/komputer są widoczne)':''));setTab('radio')}
+  catch(err){S.stations=[];S.netErr=true;setTab('radio');msg('Brak połączenia z katalogiem Radio Browser')}return}
  const p=new URLSearchParams({order:'clickcount',reverse:'true',hidebroken:'true',limit:'200'});if(q)p.set('name',q);if(c)p.set('countrycode',c);if(t)p.set('tag',t);
  loadStations('/json/stations/search?'+p,[q,c,t].filter(Boolean).join(' · ')||'Wszystkie stacje')};
 let rqT=0;$('rq').addEventListener('input',()=>{clearTimeout(rqT);const v=$('rq').value.trim();if(v.length===1)return;rqT=setTimeout(()=>$('rf').requestSubmit(),450)});$('rc').addEventListener('change',()=>$('rf').requestSubmit());$('rt').addEventListener('change',()=>$('rf').requestSubmit());
