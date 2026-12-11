@@ -575,7 +575,7 @@ async function pollMeta(st){
   const s=src.find(x=>x.listenurl&&x.listenurl.endsWith(u.pathname))||src[0];const t=s&&(s.title||s.yp_currently_playing);
   if(t&&S.curSt===st)setMeta(t)}catch(e){}
 }
-for(const a of [raC,raP]){a.addEventListener('waiting',()=>{if(S.el===a&&S.src==='radio')conn('Łączenie…','wait')});a.addEventListener('playing',()=>{if(S.el===a&&S.src==='radio'){conn('Połączono','ok');setMode('play')}});a.addEventListener('error',()=>{if(S.el===a&&S.mode==='play'){if(reconnect('błąd strumienia'))return;conn('Błąd','err');setMode('stop');msg('Błąd strumienia')}})}
+for(const a of [raC,raP]){a.addEventListener('waiting',()=>{if(S.el===a&&S.src==='radio')conn('Łączenie…','wait')});a.addEventListener('playing',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(S.el===a&&S.src==='radio'){lastSnd=Date.now();conn('Połączono','ok');setMode('play')}});a.addEventListener('error',()=>{if(S.el===a&&S.mode==='play'){if(reconnect('błąd strumienia'))return;conn('Błąd','err');setMode('stop');msg('Błąd strumienia')}})}
 window.__kyeEv=e=>{if(!NE)return;fa._pos=(e.pos||0)/1000;fa._t=performance.now();if(e.dur>0)fa._dur=e.dur/1000;fa._pl=e.st==='playing';
  if(e.st==='playing'&&S.mode!=='play'&&S.mode!=='stop'){setMode('play');if(S.src==='radio')msg('Słuchasz: '+(S.curSt?S.curSt.name:''))}
  else if(e.st==='paused'&&S.mode==='play')setMode('pause');
@@ -586,7 +586,12 @@ window.__kyeEv=e=>{if(!NE)return;fa._pos=(e.pos||0)/1000;fa._t=performance.now()
  if(S.src==='file'){if(e.st==='ended'&&S.mode==='play')fa.onended&&fa.onended();else if(e.st==='error'&&S.mode==='play')fa.onerror&&fa.onerror()}};
 let wdT=0,wdPos=-1,wdN=0,rcN=0,rcAt=0;
 function reconnect(why){const now=Date.now();if(now-rcAt>120000)rcN=0;if(rcN>=4||!S.curSt)return false;rcN++;rcAt=now;const st=S.curSt;msg('Wznawiam stację ('+why+')…');conn('Łączenie…','wait');setTimeout(()=>{if(S.curSt===st&&S.mode!=='pause'&&S.mode!=='stop')playStation(st)},1200);return true}
-setInterval(()=>{if(S.src!=='radio'||S.mode!=='play'||!S.el){wdN=0;wdPos=-1;return}const t=S.el.currentTime;if(t===wdPos&&!S.el.paused){if(++wdN>=4){wdN=0;wdPos=-1;reconnect('zacięcie')}}else{wdN=0;wdPos=t}},2500);
+setInterval(()=>{
+ if(S.src==='radio'&&S.mode==='play'){const now=Date.now();
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(document.visibilityState==='visible'&&meterLive&&now-S.listen>12000&&now-lastSnd>12000){lastSnd=now;if(reconnect('brak dźwięku'))return}
+  if(NE){if(fa._pl)natStall=0;else if(!natStall)natStall=now;else if(now-natStall>15000){natStall=0;reconnect('zacięcie')}return}}
+ if(S.src!=='radio'||S.mode!=='play'||!S.el){wdN=0;wdPos=-1;return}const t=S.el.currentTime;if(t===wdPos&&!S.el.paused){if(++wdN>=4){wdN=0;wdPos=-1;reconnect('zacięcie')}}else{wdN=0;wdPos=t}},2500);
 fa.onerror=()=>{if(S.src==='file'&&S.cur&&S.mode==='play'){msg('Błąd pliku, przechodzę dalej');next(true)}};
 fa.onended=()=>{if(C.rep===2){fa.currentTime=0;fa.play()}else next(true)};
 function order(){return S.tab==='files'?visible():S.files}
@@ -772,12 +777,14 @@ function loop(){
 /* ---------- meter panel ---------- */
 const VZ={L:{rms:-90,pk:-90,bar:-90,hold:-90,ht:0,clip:0,ang:0,vel:0},R:{rms:-90,pk:-90,bar:-90,hold:-90,ht:0,clip:0,ang:0,vel:0},sp:new Float32Array(32),sph:new Float32Array(32),last:performance.now()};
 const vtb=new Float32Array(2048),vfb=new Uint8Array(1024);
-let natLv=null;
+let natLv=null,meterLive=false,lastSnd=0,natStall=0;
 function levels(dt){
  natLv=null;if(NE&&S.mode==='play'){try{natLv=KyeNative.nlevels().split(',').map(Number)}catch(e){}}
  const on=playingGraph();
+ meterLive=!!natLv||on;
  [['L',anL],['R',anR]].forEach(([k,an],ki)=>{const s=VZ[k];let rms=-90,pk=-90;if(natLv){pk=natLv[ki*2];rms=natLv[ki*2+1];an=null}
   if(on&&an){an.getFloatTimeDomainData(vtb.subarray(0,an.fftSize));let q=0,m=0;for(let i=0;i<an.fftSize;i++){const v=vtb[i];q+=v*v;const a=Math.abs(v);if(a>m)m=a}rms=20*Math.log10(Math.sqrt(q/an.fftSize)+1e-9);pk=20*Math.log10(m+1e-9)}
+  if(pk>-70)lastSnd=Date.now();
   s.rms+=(rms-s.rms)*(1-Math.exp(-dt/.3));
   s.bar=pk>s.bar?pk:Math.max(pk,s.bar-24*dt);
   if(pk>=s.hold){s.hold=pk;s.ht=1.2}else{s.ht-=dt;if(s.ht<0)s.hold=Math.max(s.bar,s.hold-20*dt)}
