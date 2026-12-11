@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void nvol(float v) { svc(k -> k.player.setVolume(Math.max(0f, Math.min(1f, v)))); }
         @JavascriptInterface public void neq(String json) { KyeService.dsp.setParams(json); }
         @JavascriptInterface public String nlevels() { return Dsp.levels(); }
+        @JavascriptInterface public void nupdate(String url) { Updater.run(MainActivity.this, url); }
         @JavascriptInterface public void nart(String b64) { svc(k -> k.setArt(b64, null)); }
         @JavascriptInterface public void nartUrl(String url) { svc(k -> k.setArt(null, url)); }
         @JavascriptInterface public void nlib(String json) { KyeService.setLib(MainActivity.this, json); }
@@ -190,7 +191,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1 KyeEngine/1");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1 KyeEngine/1 KyeUpd/1");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {

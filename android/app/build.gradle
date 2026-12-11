@@ -9,8 +9,16 @@ android {
         versionCode Integer.parseInt(System.getenv('APP_CODE') ?: '1')
         versionName System.getenv('APP_VERSION') ?: '1.0.0'
     }
+    signingConfigs {
+        kye {
+            storeFile rootProject.file('kye-release.jks')
+            storePassword System.getenv('KYE_KEY') ?: ''
+            keyAlias 'kye'
+            keyPassword System.getenv('KYE_KEY') ?: ''
+        }
+    }
     buildTypes {
-        release { minifyEnabled false; signingConfig signingConfigs.debug }
+        release { minifyEnabled false; signingConfig (System.getenv('KYE_KEY') ? signingConfigs.kye : signingConfigs.debug) }
     }
     lint { checkReleaseBuilds false; abortOnError false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

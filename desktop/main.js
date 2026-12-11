@@ -2,6 +2,8 @@
 // a bez internetu otwiera wersję wbudowaną (odtwarzacz plików działa offline).
 const { app, BrowserWindow, shell, Menu, Tray, nativeImage } = require('electron');
 const fs = require('fs');
+let autoUpdater = null;
+try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) { }
 const path = require('path');
 const URL = 'https://strzygatv.github.io/kill-your-ears-player/#radio';
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -66,7 +68,7 @@ function create() {
     h['Access-Control-Allow-Origin'] = ['*'];
     cb({ responseHeaders: h });
   });
-  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeVer/' + app.getVersion());
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
@@ -77,5 +79,20 @@ function create() {
 }
 app.on('second-instance', show);
 app.on('before-quit', () => { quitting = true; });
-app.whenReady().then(() => { create(); makeTray(); setInterval(poll, 1500); });
+// Automatyczna aktualizacja (wersja z instalatorem): pobiera w tle, podmienia przy pauzie/zamknięciu.
+let updReady = false;
+function setupUpdates() {
+  if (!autoUpdater || process.env.PORTABLE_EXECUTABLE_DIR || !app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', () => {
+    updReady = true;
+    if (tray) tray.displayBalloon && tray.displayBalloon({ title: 'KILL YOUR EARS', content: 'Nowa wersja pobrana. Zainstaluje się sama przy najbliższej pauzie albo zamknięciu.' });
+  });
+  autoUpdater.on('error', () => { });
+  const check = () => autoUpdater.checkForUpdates().catch(() => { });
+  check(); setInterval(check, 3 * 60 * 60 * 1000);
+  setInterval(() => { if (updReady && !playing) { quitting = true; autoUpdater.quitAndInstall(true, true); } }, 60 * 1000);
+}
+app.whenReady().then(() => { create(); makeTray(); setInterval(poll, 1500); setupUpdates(); });
 app.on('window-all-closed', () => app.quit());

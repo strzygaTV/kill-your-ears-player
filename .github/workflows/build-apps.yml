@@ -29,7 +29,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: desktop/dist/*.exe
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.blockmap
+            desktop/dist/latest.yml
 
   android:
     runs-on: ubuntu-latest
@@ -40,11 +43,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Buduj APK
+        env:
+          KYE_KEY: ${{ secrets.KYE_KEY }}
         run: |
           V="${GITHUB_REF_NAME#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || V="1.0.${GITHUB_RUN_NUMBER}"
           export APP_VERSION="$V" APP_CODE="${GITHUB_RUN_NUMBER}"
           mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
+          if [ -n "$KYE_KEY" ]; then openssl enc -d -aes-256-cbc -pbkdf2 -in android/kye-release.jks.enc -out android/kye-release.jks -pass env:KYE_KEY; else echo "::warning::Brak sekretu KYE_KEY - APK podpisany kluczem tymczasowym"; fi
           gradle -p android assembleRelease --no-daemon
+          rm -f android/kye-release.jks
           cp android/app/build/outputs/apk/release/app-release.apk "KillYourEars-${V}.apk"
       - uses: actions/upload-artifact@v4
         with:
