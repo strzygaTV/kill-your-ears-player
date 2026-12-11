@@ -174,6 +174,18 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
  .ov{padding:8px 0 16px}.dlg .act{flex-wrap:wrap}.dlg .act button{min-height:42px}.dlg{max-height:calc(100dvh - 24px)}.dlg h3{order:-2}#qrScan{order:-1;min-height:48px;font-size:15px;font-weight:700;background:var(--ac);color:var(--on);border:0}#qrBox{justify-self:center}.dlg div:has(>#qrBox){grid-template-columns:1fr!important}
  .dd{max-width:calc(100vw - 8px);max-height:75vh;overflow:auto}.dd button{height:38px;font-size:14px}
 }
+@media(orientation:landscape) and (max-height:520px){
+ body{overflow:auto}.app{height:auto;min-height:calc(100vh / var(--z))}
+ .mb{height:auto;min-height:34px}.mb>button{height:34px;padding:0 10px;font-size:13px}.mb .brand{display:none}
+ .tr{gap:6px;padding:4px 6px}.tb{width:auto;display:flex;gap:3px}.tb button{width:42px!important;height:38px;font-size:16px!important}
+ .lcd{flex:0 0 auto;min-width:150px;height:38px;font-size:20px;justify-content:flex-start}.np{flex:1 1 160px;min-width:0}
+ .vol{flex:1 1 200px;display:flex}.vol input{flex:1;min-width:0}.met{flex:1 1 100%;width:auto}
+ .vz{height:auto;display:flex;flex-direction:column}.vz canvas{position:relative;height:88px;flex:none}.rds{height:28px;margin:0 0 4px}
+ .vzb{position:static;opacity:1;justify-content:flex-end;margin-bottom:3px;order:-1}.vzb button{height:28px;font-size:11px;padding:0 8px}
+ .main{grid-template-columns:minmax(200px,34%) minmax(0,1fr)}.main>.pnl.side:last-child{grid-column:1/-1;max-height:none}.pnl.side{max-height:none}
+ .lanes{max-height:70vh}
+ .main>.pnl.side:last-child .pb{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;align-items:start}.main>.pnl.side:last-child .cover{width:120px;grid-row:span 2}
+}
 </style>
 </head>
 <body>
