@@ -90,7 +90,23 @@ input[type=range]{accent-color:var(--ac);height:auto;padding:0;border:0;backgrou
 .ov.big .rds{height:auto;min-height:46px;margin:0;font-size:clamp(16px,4.4vw,24px)}#bigViz{width:100%;height:min(34vh,46vw,300px);display:block}
 .bsC{display:grid;grid-template-columns:repeat(6,minmax(0,76px));gap:6px;justify-content:center}.bsC button{width:auto;min-width:0;height:58px;font-size:clamp(16px,5vw,22px);padding:0}
 .vzb{position:absolute;right:12px;top:42px;display:flex;gap:3px;z-index:2;opacity:.25;transition:opacity .2s}.vz:hover .vzb,.vzb:focus-within{opacity:1}.vzb button{height:22px;font-size:10px;padding:0 7px}
-.main{display:grid;grid-template-columns:220px minmax(0,1fr) 220px;gap:6px;min-height:0}
+.main{display:grid;grid-template-columns:220px minmax(0,1fr) 220px;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0}
+/* bloki: podpisy sekcji i kolorowe paski */
+.pnl[data-sec]::before,.favbar::before{content:attr(data-sec);display:block;flex:none;padding:3px 8px;font:800 9.5px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:1.4px;color:var(--sc,var(--ac));background:color-mix(in srgb,var(--sc,var(--ac)) 12%,var(--pn));border-bottom:1px solid var(--ln)}
+.tr[data-sec]{box-shadow:inset 3px 0 0 var(--grn)}.tr[data-sec]::before{content:attr(data-sec);flex:0 0 100%;font:800 9.5px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:1.4px;color:var(--grn);margin:-1px 0 -2px}
+#secSrc{--sc:var(--dm)}#secList{--sc:var(--ac);border-color:color-mix(in srgb,var(--ac) 35%,var(--ln))}.pnl[data-sec="TERAZ GRA"]{--sc:var(--grn)}
+.pnl[data-sec]{box-shadow:inset 3px 0 0 var(--sc,var(--ac))}
+.lanes{background:color-mix(in srgb,var(--bg) 72%,#000)}
+:root[data-skin=light] .lanes{background:color-mix(in srgb,var(--bt) 80%,#fff)}
+.lanes .row{background:transparent;border-bottom-color:color-mix(in srgb,var(--ln) 60%,transparent)}.lanes .row:nth-child(even){background:#ffffff07}:root[data-skin=light] .lanes .row:nth-child(even){background:#0000000b}
+.lanes .row.isfav .tt b::after{content:" ★";color:var(--amb);font-size:11px}
+.favbar{grid-column:1/-1;--sc:var(--amb);background:var(--pn);border:1px solid color-mix(in srgb,var(--amb) 45%,var(--ln));border-radius:5px;box-shadow:inset 3px 0 0 var(--amb);overflow:hidden}
+.fbw{display:flex;gap:6px;overflow-x:auto;padding:6px;scrollbar-width:thin}
+.fc{flex:none;display:flex;align-items:center;gap:8px;height:46px;max-width:230px;padding:0 12px 0 5px;border-radius:6px;border:1px solid var(--ln);background:linear-gradient(color-mix(in srgb,var(--amb) 10%,var(--bt)),var(--bt));color:var(--tx);cursor:pointer;text-align:left}
+.fc:hover{filter:brightness(1.12)}.fc.on{background:linear-gradient(color-mix(in srgb,var(--ac) 45%,var(--bt)),color-mix(in srgb,var(--ac) 30%,var(--bt)));border-color:var(--ac)}
+.fc i{width:36px;height:36px;flex:none;border-radius:5px;background:#0005 center/cover no-repeat;display:grid;place-items:center;font-style:normal;font-size:18px}
+.fc b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc small{display:block;color:var(--dm);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc span{min-width:0}
+.fbe{padding:10px;color:var(--dm)}
 .pnl{background:var(--pn);border:1px solid var(--ln);border-radius:5px;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px}
 .tabs button{padding:0 3px;font-size:10.5px}
@@ -199,7 +215,7 @@ html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
   <button id="bInst" class="hide" style="margin-left:auto;height:22px;font-size:11px;background:var(--ac);color:var(--on);border:0">⬇ Zainstaluj</button><span class="brand">strzygatv KILL YOUR EARS player</span>
  </nav>
 
- <header class="tr">
+ <header class="tr" data-sec="ODTWARZACZ">
   <div class="tb">
    <button id="bPrev" title="Poprzedni (Ctrl+←)" aria-label="Poprzedni">◀◀</button>
    <button id="bPlay" title="Odtwarzaj (Spacja)" aria-label="Odtwarzaj">▶</button>
@@ -239,7 +255,8 @@ html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
  </div>
 
  <div class="main">
-  <section class="pnl side">
+  <div class="favbar" id="favBar" data-sec="★ ULUBIONE"></div>
+  <section class="pnl side" id="secSrc" data-sec="PLIKI I FOLDERY">
    <div class="tabs"><button id="tabF" class="on">Pliki MP3</button><button id="tabR">Radio internetowe</button></div>
    <div class="pb" id="pF">
     <button id="addD">Dodaj folder…</button>
@@ -261,20 +278,20 @@ html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
      <button type="submit">Szukaj</button>
     </form>
     <div class="chips" id="quick"></div>
-    <h4>Moje stacje</h4>
-    <div id="mine"></div>
+    <h4 class="hide">Moje stacje</h4>
+    <div id="mine" class="hide"></div>
    </div>
   </section>
 
   <section class="ctr">
-   <div class="pnl" style="min-height:0">
+   <div class="pnl" id="secList" data-sec="UTWORY" style="min-height:0">
     <div class="lh"><b id="lTitle">Utwory</b><input id="flt" placeholder="Filtruj…" autocomplete="off" aria-label="Filtruj listę"><label class="sel"><select id="sort" aria-label="Sortuj"></select></label><span class="cnt" id="cnt"></span></div>
     <div class="lanes" id="lanes"></div>
    </div>
    <div class="wavep"><canvas id="wave"></canvas><span class="tl" id="wLbl">Fala dźwięku · kliknij, aby przewinąć</span></div>
   </section>
 
-  <section class="pnl side">
+  <section class="pnl side" data-sec="TERAZ GRA">
    <div class="pb" style="padding-top:6px">
     <div class="cover" id="cover"></div>
     <div class="ri"><b id="riT">Nic nie gra</b><span id="riA"></span><div class="meta" id="riM">Okładka z tagów MP3 albo logo stacji pojawi się tutaj.</div></div>
@@ -384,7 +401,13 @@ let rqT=0;$('rq').addEventListener('input',()=>{clearTimeout(rqT);const v=$('rq'
 const isMine=id=>S.mine.some(m=>m.id===id);
 function toggleMine(st){if(!st)return;if(isMine(st.id)){S.mine=S.mine.filter(m=>m.id!==st.id);markDead('s:'+st.id)}else{S.mine.push(Object.assign({},st,{t:Date.now()}));unDead('s:'+st.id)}store.set('mine',S.mine);renderMine();render();syncSoon()}
 function natLibSync(){if(NE&&KyeNative.nlib)try{KyeNative.nlib(JSON.stringify({fav:S.mine.map(s=>({id:s.id,name:s.name,url:s.url,icon:s.icon||'',tags:s.tags||''}))}))}catch(e){}}
-function renderMine(){natLibSync();
+function renderFavBar(){const fb=$('favBar');if(!fb)return;const cur=S.src==='radio'&&S.curSt?S.curSt.id:null,nf=S.favT?S.favT.length:0;
+ const cards=S.mine.map((s,i)=>`<button class="fc${cur===s.id?' on':''}" data-fi="${i}" title="${esc(s.name)}"><i${s.icon&&/^https?:/.test(s.icon)?` style="background-image:url('${esc(s.icon.replace(/'/g,'%27'))}')"`:''}>${s.icon&&/^https?:/.test(s.icon)?'':'📻'}</i><span><b>${esc(s.name)}</b><small>${esc(s.tags||s.country||'Radio')}</small></span></button>`).join('');
+ const ft=`<button class="fc" data-ft="1" title="Ulubione utwory"><i>★</i><span><b>Ulubione utwory</b><small>${nf} utw.</small></span></button>`;
+ fb.innerHTML=`<div class="fbw">${cards||'<div class="fbe">Kliknij ☆ przy stacji, a pojawi się tutaj na stałe.</div>'}${ft}</div>`;
+ fb.querySelectorAll('.fc i[style]').forEach(i=>{const u=(i.style.backgroundImage.match(/url\("?(.*?)"?\)/)||[])[1];if(u){const im=new Image();im.onerror=()=>{i.style.backgroundImage='';i.textContent='📻'};im.src=u}})}
+$('favBar').onclick=e=>{const c=e.target.closest('[data-fi]');if(c){const st=S.mine[+c.dataset.fi];if(st){setTab('radio');playItem(st)}return}if(e.target.closest('[data-ft]')){S.folder='★';setTab('files');renderTree();render()}};
+function renderMine(){natLibSync();renderFavBar();
  $('mine').innerHTML=S.mine.length?S.mine.map((s,i)=>`<div class="st${S.src==='radio'&&S.curSt&&S.curSt.id===s.id?' on':''}" data-i="${i}" title="Kliknij, aby słuchać"><b>${esc(s.name)}</b><span>${esc([s.tags||'—',s.br?s.br+' kb/s':''].filter(Boolean).join(' · '))}</span><button class="x" data-x="${i}" aria-label="Usuń z moich stacji" title="Usuń">×</button></div>`).join(''):'<p class="note">Kliknij gwiazdkę ☆ przy stacji, żeby mieć ją tutaj pod ręką.</p>';
 }
 $('mine').onclick=e=>{const x=e.target.closest('[data-x]');if(x){markDead('s:'+S.mine[+x.dataset.x].id);S.mine.splice(+x.dataset.x,1);store.set('mine',S.mine);renderMine();render();syncSoon();return}const r=e.target.closest('.st');if(r)playStation(S.mine[+r.dataset.i])};
@@ -482,7 +505,7 @@ document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const it=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
  if(it.length){const out=[];for(const x of it)await walk(x,out);addFiles(out)}else addFiles(e.dataTransfer.files)});
 function clearList(){stop();S.files.forEach(f=>{URL.revokeObjectURL(f.url);f.pic&&URL.revokeObjectURL(f.pic)});S.files=[];S.cur=null;S.folder='';peaks=null;renderTree();render();msg('Lista utworów wyczyszczona')}
-function renderTree(){
+function renderTree(){setTimeout(()=>typeof renderFavBar==='function'&&renderFavBar());
  const cnt=new Map();for(const f of S.files){const parts=f.dir?f.dir.split('/'):[];let p='';for(const x of parts){p=p?p+'/'+x:x;cnt.set(p,(cnt.get(p)||0)+1)}}
  const keys=[...cnt.keys()].sort((a,b)=>a.localeCompare(b,'pl',{numeric:true}));renderFavT&&setTimeout(renderFavT);
  const nf=S.files.filter(isFavT).length;$('tree').innerHTML=(S.files.length?`<li data-p="" class="${S.folder===''?'on':''}">Wszystkie utwory<i>${S.files.length}</i></li><li data-p="★" class="${S.folder==='★'?'on':''}">★ Ulubione<i>${nf}</i></li>`:'<li style="cursor:default;color:var(--dm)">Brak folderów</li>')+keys.map(k=>{const d=k.split('/').length;return`<li data-p="${esc(k)}" class="${S.folder===k?'on':''}" style="padding-left:${d*12}px" title="${esc(k)}">▸ ${esc(k.split('/').pop())}<i>${cnt.get(k)}</i></li>`}).join('');
@@ -494,6 +517,7 @@ const SORTS={files:[['order','Kolejność'],['artist','Wykonawca → album'],['a
 function visible(){
  const q=$('flt').value.trim().toLowerCase(),k=$('sort').value;
  let a=S.tab==='files'?S.files.filter(f=>!S.folder||(S.folder==='★'?isFavT(f):f.dir===S.folder||f.dir.startsWith(S.folder+'/'))):S.stations.slice();
+ if(S.tab==='radio'&&(!k||k==='order')){const fv=new Set(S.mine.map(m=>m.id));a=a.filter(x=>fv.has(x.id)).concat(a.filter(x=>!fv.has(x.id)))}
  if(q)a=a.filter(r=>(S.tab==='files'?[r.title,r.artist,r.album,r.dir]:[r.name,r.tags,r.country]).join(' ').toLowerCase().includes(q));
  const lc=(x,y)=>String(x||'').localeCompare(String(y||''),'pl',{numeric:true,sensitivity:'base'}),fn=f=>(f.file&&f.file.name)||'',tr=(x,y)=>(x.trk||999)-(y.trk||999)||lc(fn(x),fn(y));
  if(S.tab==='files'&&k==='artist')a.sort((x,y)=>(!x.artist)-(!y.artist)||lc(x.artist,y.artist)||lc(x.album,y.album)||tr(x,y));
@@ -521,7 +545,7 @@ $('lanes').addEventListener('click',e=>{const fv=e.target.closest('[data-fav]');
 $('lanes').addEventListener('dblclick',e=>{if(e.target.closest('[data-fav],[data-favt]'))return;if(S.tab==='radio'){const r=e.target.closest('.row');if(r){const st=byId(r.dataset.id);if(st&&!(S.curSt&&S.curSt.id===st.id&&S.mode!=='stop'))playStation(st);setTimeout(bigStation,50)}return}const r=e.target.closest('.row');if(r)playItem(byId(r.dataset.id))});
 function playItem(x){if(!x)return;if(S.tab==='files')playFile(x);else if(!(S.curSt&&S.curSt.id===x.id&&(S.mode==='play'||S.mode==='load')))playStation(x)}
 $('flt').oninput=render;$('sort').onchange=render;
-function setTab(t){S.tab=t;S.sel=null;$('tabF').classList.toggle('on',t==='files');$('tabR').classList.toggle('on',t==='radio');$('pF').classList.toggle('hide',t!=='files');$('pR').classList.toggle('hide',t!=='radio');
+function setTab(t){S.tab=t;$('secSrc').dataset.sec=t==='radio'?'SZUKAJ STACJI':'PLIKI I FOLDERY';$('secList').dataset.sec=t==='radio'?'STACJE RADIOWE':'UTWORY';S.sel=null;$('tabF').classList.toggle('on',t==='files');$('tabR').classList.toggle('on',t==='radio');$('pF').classList.toggle('hide',t!=='files');$('pR').classList.toggle('hide',t!=='radio');
  $('sort').innerHTML=SORTS[t].map(([k,n])=>`<option value="${k}">Sortuj: ${n}</option>`).join('');$('flt').value='';
  const h=t==='radio'?'radio':'pliki';if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);render()}
 $('tabF').onclick=()=>setTab('files');$('tabR').onclick=()=>setTab('radio');
