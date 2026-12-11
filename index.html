@@ -993,6 +993,17 @@ if(window.KyeNative&&KyeNative.media){let mT=0;const natMedia=()=>{clearTimeout(
  window.__kyeCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next(false);else if(c==='prev')prev();else if(c==='stop')stop()}}
 if(!window.__kyeCmd)window.__kyeCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next(false);else if(c==='prev')prev();else if(c==='stop')stop()};
 window.__kyeState=()=>({mode:S.mode,title:$('npT').textContent,sub:$('npS').textContent});
+/* sprawdzanie nowej wersji aplikacji (APK / EXE) */
+async function checkAppUpdate(){try{
+ const mine=window.KyeNative&&KyeNative.appVersion?KyeNative.appVersion():(navigator.userAgent.match(/KyeVer\/([\d.]+)/)||[])[1];if(!mine)return;
+ const r=await fetch('https://api.github.com/repos/strzygaTV/kill-your-ears-player/releases/latest');if(!r.ok)return;const j=await r.json();const v=String(j.tag_name||'').replace(/^v/,'');
+ const cmp=(a,b)=>{a=a.split('.').map(Number);b=b.split('.').map(Number);for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return(a[i]||0)-(b[i]||0)}return 0};
+ if(!v||cmp(v,mine)<=0||store.get('skipVer','')===v)return;
+ const android=/android/i.test(navigator.userAgent),as=(j.assets||[]).find(x=>android?/\.apk$/.test(x.name):/Setup.*\.exe$/.test(x.name));
+ const url=as?as.browser_download_url:'https://github.com/strzygaTV/kill-your-ears-player/releases/latest';
+ dialog(`<h3>Nowa wersja aplikacji: ${esc(v)}</h3><p class="note">Masz wersję ${esc(mine)}. Wygląd i większość poprawek wchodzi sama, ale ta wersja zmienia samą aplikację${android?' na telefonie':' na komputerze'}, więc trzeba ją pobrać i zainstalować na starą (ustawienia i ulubione zostają).</p><div class="act" style="flex-wrap:wrap"><button id="upSkip">Pomiń tę wersję</button><button data-close>Później</button><a class="btn on" id="upGo" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;padding:0 14px;min-height:34px;border-radius:4px;background:var(--ac);color:var(--on);text-decoration:none;font-weight:700">Pobierz ${android?'APK':'instalator'}</a></div>`,(d,close)=>{d.querySelector('#upSkip').onclick=()=>{store.set('skipVer',v);close()};d.querySelector('#upGo').addEventListener('click',()=>setTimeout(close,300))})
+}catch(e){}}
+setTimeout(checkAppUpdate,4000);
 applyCfg();renderTree();renderMine();checkPairHash();if(NE)applyAudio();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
 const lq=store.get('lastQ',null);loadStations(lq?lq[0]:QUICK[0][1],lq?lq[1]:QUICK[0][0],true);loadCountries();

@@ -66,7 +66,7 @@ function create() {
     h['Access-Control-Allow-Origin'] = ['*'];
     cb({ responseHeaders: h });
   });
-  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop');
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeVer/' + app.getVersion());
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
