@@ -271,9 +271,47 @@ public class MainActivity extends Activity {
             }
         });
         Uri in = getIntent() != null ? getIntent().getData() : null;
-        if (in != null) web.loadUrl(in.toString());
+        if (in != null && quick(in, true)) { }
+        else if (in != null) web.loadUrl(in.toString());
         else if (state != null) web.restoreState(state);
         else web.loadUrl(URL);
+    }
+
+    /** Szybkie uruchomienie z nawigacji: killyourears://play (gra i wraca), killyourears://mini (gra + małe okienko). */
+    private boolean quick(Uri u, boolean fresh) {
+        String mode = null;
+        if ("killyourears".equals(u.getScheme())) mode = u.getHost();
+        else { String f = u.getFragment(); if ("play".equals(f) || "auto".equals(f) || "mini".equals(f)) mode = f; }
+        if (mode == null) return false;
+        if (mode.equals("auto")) mode = "play";
+        if (fresh) web.loadUrl(URL);
+        playLast();
+        if (mode.equals("mini") && Build.VERSION.SDK_INT >= 26) {
+            web.postDelayed(() -> {
+                try {
+                    enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder().setAspectRatio(new android.util.Rational(16, 10)).build());
+                } catch (Exception e) { moveTaskToBack(true); }
+            }, fresh ? 1500 : 300);
+        } else web.postDelayed(() -> moveTaskToBack(true), fresh ? 900 : 200);
+        return true;
+    }
+
+    private void playLast() {
+        Runnable go = () -> {
+            KyeService k = KyeService.inst;
+            if (k == null || k.player == null) return;
+            if (k.player.isPlaying()) return;
+            k.playLast();
+        };
+        if (KyeService.inst != null && KyeService.inst.player != null) { go.run(); return; }
+        try { startService(new Intent(this, KyeService.class)); } catch (Exception e) { }
+        web.postDelayed(go, 500);
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean pip, android.content.res.Configuration c) {
+        super.onPictureInPictureModeChanged(pip, c);
+        if (web != null) web.evaluateJavascript("document.documentElement.classList.toggle('pip'," + pip + ")", null);
     }
 
     /** Przechodzi folder (z podfolderami) i zbiera pliki audio; ścieżki przekazuje stronie do drzewa folderów. */
@@ -329,7 +367,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (i != null && i.getData() != null) web.loadUrl(i.getData().toString());
+        if (i != null && i.getData() != null && !quick(i.getData(), false)) web.loadUrl(i.getData().toString());
     }
 
     @Override

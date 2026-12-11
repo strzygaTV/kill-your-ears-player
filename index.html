@@ -186,6 +186,10 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
  .lanes{max-height:70vh}
  .main>.pnl.side:last-child .pb{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;align-items:start}.main>.pnl.side:last-child .cover{width:120px;grid-row:span 2}
 }
+html.pip body{overflow:hidden}html.pip .mb,html.pip .tr,html.pip .main,html.pip .sb,html.pip .vzb,html.pip #deck,html.pip .ov{display:none!important}
+html.pip .app{height:100vh;min-height:0;padding:0;gap:0;display:flex;flex-direction:column}html.pip .vz{display:flex!important;flex:1;height:auto;flex-direction:column}
+html.pip .rds{display:flex!important;height:auto;min-height:40%;margin:0;border-radius:0;font-size:13px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:4px 8px}html.pip .rds b{border:0;max-width:100%;padding:0}html.pip .rdsw{width:100%}
+html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
 </style>
 </head>
 <body>
@@ -576,7 +580,9 @@ async function pollMeta(st){
   if(t&&S.curSt===st)setMeta(t)}catch(e){}
 }
 for(const a of [raC,raP]){a.addEventListener('waiting',()=>{if(S.el===a&&S.src==='radio')conn('Łączenie…','wait')});a.addEventListener('playing',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(S.el===a&&S.src==='radio'){lastSnd=Date.now();conn('Połączono','ok');setMode('play')}});a.addEventListener('error',()=>{if(S.el===a&&S.mode==='play'){if(reconnect('błąd strumienia'))return;conn('Błąd','err');setMode('stop');msg('Błąd strumienia')}})}
-window.__kyeEv=e=>{if(!NE)return;fa._pos=(e.pos||0)/1000;fa._t=performance.now();if(e.dur>0)fa._dur=e.dur/1000;fa._pl=e.st==='playing';
+window.__kyeEv=e=>{if(!NE)return;
+ if(e.st==='playing'&&/^s:/.test(e.id||'')&&(S.mode==='stop'||S.src!=='radio')&&S.mode!=='load'){const ls=store.get('lastSt',null);const st=ls&&'s:'+ls.id===e.id?ls:(S.mine.find(x=>'s:'+x.id===e.id)||null);
+  if(st){S.src='radio';S.curSt=st;S.cur=null;S.listen=Date.now();fa._loaded=true;info(st.name,[st.tags,st.country].filter(Boolean).join(' · '),'Na żywo',st.icon&&/^https?:/.test(st.icon)?st.icon:null);setMode('play');conn('Połączono','ok');setTab('radio');render();renderMine()}}fa._pos=(e.pos||0)/1000;fa._t=performance.now();if(e.dur>0)fa._dur=e.dur/1000;fa._pl=e.st==='playing';
  if(e.st==='playing'&&S.mode!=='play'&&S.mode!=='stop'){setMode('play');if(S.src==='radio')msg('Słuchasz: '+(S.curSt?S.curSt.name:''))}
  else if(e.st==='paused'&&S.mode==='play')setMode('pause');
  if(S.src==='radio'){if(e.st==='playing')conn('Połączono','ok')

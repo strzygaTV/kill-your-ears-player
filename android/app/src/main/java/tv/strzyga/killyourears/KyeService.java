@@ -161,6 +161,16 @@ public class KyeService extends MediaLibraryService {
         } catch (Exception e) { send("{\"st\":\"error\",\"msg\":\"bad\"}"); }
     }
 
+    void playLast() {
+        try {
+            JSONArray a = new JSONArray(prefs().getString("rec", "[]"));
+            if (a.length() == 0) return;
+            JSONObject s = a.getJSONObject(0);
+            JSONObject j = new JSONObject().put("kind", "radio").put("id", s.optString("id")).put("uri", s.optString("url")).put("title", s.optString("name")).put("sub", s.optString("tags")).put("art", s.optString("icon"));
+            play(j.toString());
+        } catch (Exception e) { }
+    }
+
     static Uri toUri(String u) {
         if (u.startsWith("https://kye.proxy/m?id=")) {
             try { return ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(Uri.parse(u).getQueryParameter("id"))); } catch (Exception e) { }
