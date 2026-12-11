@@ -161,6 +161,19 @@ public class KyeService extends MediaLibraryService {
         } catch (Exception e) { send("{\"st\":\"error\",\"msg\":\"bad\"}"); }
     }
 
+    /** Okładka do powiadomienia / ekranu blokady / samochodu: bajty obrazka albo adres. */
+    void setArt(String b64, String url) {
+        MediaItem m = player.getCurrentMediaItem();
+        if (m == null) return;
+        MediaMetadata.Builder b = m.mediaMetadata.buildUpon();
+        try {
+            if (b64 != null && !b64.isEmpty()) { b.setArtworkData(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), MediaMetadata.PICTURE_TYPE_FRONT_COVER); b.setArtworkUri(null); }
+            else if (url != null && url.startsWith("http")) { b.setArtworkUri(Uri.parse(url)); b.setArtworkData(null, null); }
+            else return;
+            player.replaceMediaItem(player.getCurrentMediaItemIndex(), m.buildUpon().setMediaMetadata(b.build()).build());
+        } catch (Exception e) { }
+    }
+
     void playLast() {
         try {
             JSONArray a = new JSONArray(prefs().getString("rec", "[]"));
