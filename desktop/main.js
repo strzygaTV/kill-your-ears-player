@@ -1,11 +1,55 @@
 // Okno aplikacji na Windows: ładuje zawsze najnowszą wersję z GitHub Pages,
 // a bez internetu otwiera wersję wbudowaną (odtwarzacz plików działa offline).
-const { app, BrowserWindow, shell, Menu } = require('electron');
+const { app, BrowserWindow, shell, Menu, Tray, nativeImage } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const URL = 'https://strzygatv.github.io/kill-your-ears-player/#radio';
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
-let win;
+let win, tray, quitting = false;
+// Ustawienia zasobnika (zapisywane w profilu użytkownika)
+const CFG = () => path.join(app.getPath('userData'), 'tray.json');
+let tcfg = { minToTray: true, closeToTray: false };
+try { tcfg = Object.assign(tcfg, JSON.parse(fs.readFileSync(CFG(), 'utf8'))); } catch (e) { }
+const saveCfg = () => { try { fs.writeFileSync(CFG(), JSON.stringify(tcfg)); } catch (e) { } };
+const cmd = c => { if (win) win.webContents.executeJavaScript(`window.__kyeCmd&&window.__kyeCmd(${JSON.stringify(c)})`).catch(() => {}); };
+const show = () => { if (!win) return; win.show(); if (win.isMinimized()) win.restore(); win.focus(); };
+let playing = false, nowTitle = '';
+function trayMenu() {
+  if (!tray) return;
+  tray.setToolTip(nowTitle ? ('KILL YOUR EARS — ' + nowTitle).slice(0, 120) : 'strzygatv KILL YOUR EARS player');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: nowTitle ? nowTitle.slice(0, 60) : 'Nic nie gra', enabled: false },
+    { type: 'separator' },
+    { label: playing ? '❚❚  Pauza' : '▶  Odtwarzaj', click: () => cmd('toggle') },
+    { label: '▶▶  Następny', click: () => cmd('next') },
+    { label: '◀◀  Poprzedni', click: () => cmd('prev') },
+    { label: '■  Stop', click: () => cmd('stop') },
+    { type: 'separator' },
+    { label: 'Pokaż okno', click: show },
+    { label: 'Minimalizuj do zasobnika', type: 'checkbox', checked: tcfg.minToTray, click: i => { tcfg.minToTray = i.checked; saveCfg(); } },
+    { label: 'Zamknięcie okna chowa do zasobnika', type: 'checkbox', checked: tcfg.closeToTray, click: i => { tcfg.closeToTray = i.checked; saveCfg(); } },
+    { type: 'separator' },
+    { label: 'Zakończ', click: () => { quitting = true; app.quit(); } }
+  ]));
+}
+function makeTray() {
+  const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 });
+  tray = new Tray(img);
+  tray.on('click', () => { if (win && win.isVisible() && !win.isMinimized()) win.hide(); else show(); });
+  tray.on('double-click', show);
+  trayMenu();
+}
+async function poll() {
+  if (!win) return;
+  try {
+    const s = await win.webContents.executeJavaScript('window.__kyeState?window.__kyeState():null');
+    if (s) {
+      const p = s.mode === 'play' || s.mode === 'load', t = s.mode === 'stop' && !p ? '' : [s.title, s.sub].filter(Boolean).join(' — ');
+      if (p !== playing || t !== nowTitle) { playing = p; nowTitle = t; trayMenu(); }
+    }
+  } catch (e) { }
+}
 function create() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 720, minHeight: 520,
@@ -27,8 +71,11 @@ function create() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
   win.webContents.on('before-input-event', (e, i) => { if (i.key === 'F11' && i.type === 'keyDown') win.setFullScreen(!win.isFullScreen()); if (i.key === 'F5' && i.type === 'keyDown') win.webContents.reloadIgnoringCache(); });
+  win.on('minimize', e => { if (tcfg.minToTray && tray) { e.preventDefault(); win.hide(); } });
+  win.on('close', e => { if (!quitting && tcfg.closeToTray && tray) { e.preventDefault(); win.hide(); } });
   win.loadURL(URL);
 }
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(create);
+app.on('second-instance', show);
+app.on('before-quit', () => { quitting = true; });
+app.whenReady().then(() => { create(); makeTray(); setInterval(poll, 1500); });
 app.on('window-all-closed', () => app.quit());

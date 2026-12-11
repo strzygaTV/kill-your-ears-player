@@ -972,6 +972,8 @@ function showCover(it){const c=$('cover');const i=new Image();i.alt='';i.onload=
 if(window.KyeNative&&KyeNative.media){let mT=0;const natMedia=()=>{clearTimeout(mT);mT=setTimeout(()=>{const pl=S.mode==='play'||S.mode==='load';if(!pl&&S.mode==='stop'&&!S.src)return;try{KyeNative.media($('npT').textContent,$('npS').textContent||(S.src==='radio'?'Radio':''),pl)}catch(e){}},150)};
  const _sm=setMode;setMode=function(m){_sm(m);natMedia()};const _in=info;info=function(...a){_in(...a);natMedia()};
  window.__kyeCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next(false);else if(c==='prev')prev();else if(c==='stop')stop()}}
+if(!window.__kyeCmd)window.__kyeCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next(false);else if(c==='prev')prev();else if(c==='stop')stop()};
+window.__kyeState=()=>({mode:S.mode,title:$('npT').textContent,sub:$('npS').textContent});
 applyCfg();renderTree();renderMine();checkPairHash();if(NE)applyAudio();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
 const lq=store.get('lastQ',null);loadStations(lq?lq[0]:QUICK[0][1],lq?lq[1]:QUICK[0][0],true);loadCountries();
