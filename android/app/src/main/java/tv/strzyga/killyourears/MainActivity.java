@@ -402,6 +402,14 @@ public class MainActivity extends Activity {
     static volatile boolean fg = false;
     @Override protected void onStart() {
         super.onStart(); fg = true; connectCtl();
+        /* Jeśli wcześniej nie było internetu i pokazała się wersja offline, przy powrocie wczytaj aktualną wersję strony. */
+        try {
+            String u = web != null ? web.getUrl() : null;
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            boolean net = cm != null && cm.getActiveNetwork() != null;
+            boolean busy = KyeService.inst != null && KyeService.inst.player != null && KyeService.inst.player.isPlaying() && !KyeService.inst.isRadio();
+            if (u != null && u.startsWith("file:") && net && !busy) web.loadUrl(URL);
+        } catch (Exception e) { }
         if (web != null) { web.onResume(); web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(false)", null); }
         if (KyeService.inst != null) KyeService.inst.emit();
     }
