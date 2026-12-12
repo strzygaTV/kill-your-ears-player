@@ -81,7 +81,7 @@ input[type=range]{accent-color:var(--ac);height:auto;padding:0;border:0;backgrou
 .brandp{position:absolute;left:30px;bottom:6px;font-size:9px;opacity:.75}
 /* main */
 .vz{grid-row:3}.deck{grid-row:4}.main{grid-row:5}.sb{grid-row:6}
-.vz{position:relative;height:132px;display:flex;flex-direction:column}.vz canvas{position:relative;flex:1;min-height:0;width:100%;display:block}
+.vz{position:relative;height:var(--vzh,180px);display:flex;flex-direction:column}.vz canvas{position:relative;flex:1;min-height:0;width:100%;display:block}
 .rds{display:flex;align-items:center;gap:10px;height:30px;margin:4px 8px 0;padding:0 10px;background:#06100a;border:1px solid #000;border-radius:4px;box-shadow:inset 0 0 12px #000;font:700 15px/1 Consolas,"Cascadia Mono","DejaVu Sans Mono",monospace;color:#7dffa8;text-shadow:0 0 6px #3dff8a88;cursor:pointer;overflow:hidden;flex:none}
 .rds b{flex:none;color:#b8ffd0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px;border-right:1px solid #1f4a2e}
 .rdsw{flex:1;overflow:hidden;white-space:nowrap;min-width:0}.rdsw span{display:inline-block}.rdsw.mq span{padding-left:100%;animation:mq var(--mqd,14s) linear infinite}
@@ -148,7 +148,7 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 .row .fv{background:none;border:0;height:auto;padding:0;color:var(--dm);font-size:15px}
 .row .fv.f{color:var(--amb)}
 .empty{padding:40px 20px;text-align:center;color:var(--dm);line-height:1.6}
-.wavep{height:118px;background:var(--bg);border:1px solid var(--ln);border-radius:5px;position:relative;overflow:hidden}
+.wavep{height:var(--wph,118px);background:var(--bg);border:1px solid var(--ln);border-radius:5px;position:relative;overflow:hidden}
 .wavep canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .wavep .tl{position:absolute;left:8px;top:6px;font-size:11px;color:var(--dm);pointer-events:none;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:0 4px;border-radius:3px}
 .cover{aspect-ratio:1;background:var(--bg);border:1px solid var(--ln);border-radius:4px;display:grid;place-items:center;overflow:hidden}
@@ -177,6 +177,8 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;text-align:center;font-size:11px;color:var(--dm);padding:6px;background:var(--bg);border:1px solid var(--ln);border-radius:4px}.geq label{display:flex;flex-direction:column;align-items:center;gap:2px}.geq label:first-child{border-right:1px solid var(--ln)}.geq input{writing-mode:vertical-lr;direction:rtl;height:130px;width:24px}.geq b{font-size:10px;color:var(--tx);font-weight:600;white-space:nowrap}
 #eqSpec{width:100%;height:120px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;display:block}
 .hide{display:none!important}
+.rzh{position:absolute;left:0;right:0;bottom:0;height:9px;cursor:ns-resize;z-index:3;touch-action:none}.rzh::after{content:"";position:absolute;left:50%;bottom:2px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:var(--dm);opacity:.25;transition:opacity .15s}.rzh:hover::after,.rzh.on::after{opacity:.9;background:var(--ac)}
+html.rzg,html.rzg *{cursor:ns-resize!important;user-select:none!important}
 .tb button{display:grid;place-items:center;position:relative}.tb .ic{width:20px;height:20px;fill:currentColor;display:block}.tb .r1{display:none;position:absolute;right:5px;bottom:3px;font:800 10px/1 system-ui;font-style:normal}.tb .one .r1{display:block}
 /* zwijane panele (roleta jak w Winampie) */
 .shh{display:flex;align-items:center;gap:8px;width:100%;height:auto;min-height:0;padding:3px 8px;border:0;border-radius:0;background:color-mix(in srgb,var(--sc,var(--ac)) 12%,var(--pn));border-bottom:1px solid var(--ln);color:var(--sc,var(--ac));font:800 9.5px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:1.4px;text-align:left;cursor:pointer;flex:none}
@@ -193,7 +195,7 @@ h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax
  .lanes{max-height:55vh}.deck{height:auto}.dk{flex-wrap:wrap;padding:14px 24px}
  .row canvas{width:80px}.lh{flex-wrap:wrap}
  .mb{height:auto;min-height:40px;padding:0 4px}.mb>button{height:40px;padding:0 10px;font-size:14px}.mb .brand{display:none}#bInst{height:30px!important}
- .vz{height:auto;display:flex;flex-direction:column}.vz canvas{position:relative;inset:auto;height:104px;flex:none;display:block}.rds{margin:0 0 6px;height:34px}.vzb{position:static;opacity:1;justify-content:flex-end;margin-bottom:4px;order:-1}.vzb button{height:32px;font-size:12px;padding:0 10px}
+ .vz{height:auto;display:flex;flex-direction:column}.vz canvas{position:relative;inset:auto;height:var(--vzc,104px);flex:none;display:block}.rds{margin:0 0 6px;height:34px}.vzb{position:static;opacity:1;justify-content:flex-end;margin-bottom:4px;order:-1}.vzb button{height:32px;font-size:12px;padding:0 10px}
  .tr{gap:6px}.tb{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.tb button{width:auto!important;min-width:0;height:48px;font-size:15px!important}.tb .ic{width:24px;height:24px}
 
  .lcd{justify-content:center}.vol{flex:1 1 100%;display:flex;align-items:center;gap:8px}.vol input{flex:1;min-width:0}.met{flex:1 1 100%;width:auto}
@@ -920,7 +922,7 @@ function vuLayer(w,h,lab,part){const d=DPR(),k=[w|0,h|0,d,lab,part].join(':');le
   if(big.has(m)){g.fillStyle=c;g.fillText(m>0?'+'+m:String(Math.abs(m)),px+sn*(R*1.04),py-cs*(R*1.04))}}
  for(let p=0;p<=100;p+=20){const a=ang(p/100*vuF(0)/vuF(0)*vuF(0)/1);void a}
  g.fillStyle='#2a1d10';g.font=`800 ${Math.max(12,R*.2)}px Georgia,"Times New Roman",serif`;g.fillText('VU',px,py-R*.6);
- g.font=`700 ${Math.max(9,R*.09)}px "Segoe UI",system-ui,sans-serif`;g.fillText(lab,fx+16,fy+14);if(fh>90){g.fillStyle='#c4161c';g.fillText('PEAK',fx+fw-34,fy+14)}
+ g.font=`700 ${Math.max(9,R*.09)}px "Segoe UI",system-ui,sans-serif`;g.fillText(lab,fx+16,fy+14);if(fh>90){g.fillStyle='#c4161c';g.fillText('PEAK',fx+fw-50,fy+14)}
  g.fillStyle='#5a4128';g.font=`600 ${Math.max(8,R*.075)}px "Segoe UI",system-ui,sans-serif`;if(fh>60)g.fillText('KILL YOUR EARS',px,py-R*.43);
  g.restore()}else{g.save();rr(g,fx,fy,fw,fh,5);g.clip();
  const hb=g.createLinearGradient(0,py-fh*.24,0,py);hb.addColorStop(0,'#2b2b2e');hb.addColorStop(1,'#09090a');g.fillStyle=hb;g.beginPath();g.ellipse(px,py+2,fw*.2,fh*.24,0,Math.PI,0);g.fill();
@@ -939,7 +941,7 @@ function vuMeter(g,x,y,w,h,s,lab){
  g.strokeStyle='#111';g.lineWidth=1.8;g.beginPath();g.moveTo(px,py);g.lineTo(px+sn*L*.82,py-cs*L*.82);g.stroke();g.strokeStyle='#c4161c';g.lineWidth=1.4;g.beginPath();g.moveTo(px+sn*L*.82,py-cs*L*.82);g.lineTo(px+sn*L,py-cs*L);g.stroke();
  g.restore();g.drawImage(vuLayer(w,h,lab,1),x-20,y-20,w+40,h+40);g.textAlign='left';
 }
-function drawAnalog(g,W,H){if(W<60||H<40)return;const mw=Math.min((W-36)/2,340),gap=Math.min(24,W-2*mw),x0=(W-2*mw-gap)/2;vuMeter(g,x0,6,mw,H-12,VZ.L,'L');vuMeter(g,x0+mw+gap,6,mw,H-12,VZ.R,'R')}
+function drawAnalog(g,W,H){if(W<60||H<40)return;const mw=Math.min((W-36)/2,Math.max(340,(H-12)*1.45)),gap=Math.min(24,W-2*mw),x0=(W-2*mw-gap)/2;vuMeter(g,x0,6,mw,H-12,VZ.L,'L');vuMeter(g,x0+mw+gap,6,mw,H-12,VZ.R,'R')}
 function panelBg(g,W,H,dark){const b=g.createLinearGradient(0,0,0,H);b.addColorStop(0,dark?'#1c1e22':'#2a2c31');b.addColorStop(1,dark?'#07080a':'#111215');rr(g,1,1,W-2,H-2,7);g.fillStyle=b;g.fill();g.strokeStyle='#000';g.stroke();g.strokeStyle='#ffffff14';rr(g,2,2,W-4,H-4,6);g.stroke()}
 function ledCol(db,cb){return db>=-3?(cb?'#ff8a1f':'#ff3b30'):db>=-12?'#f5d327':(cb?'#3f9bff':'#2fe05a')}
 function drawLed(g,W,H){
@@ -1157,6 +1159,18 @@ else info('Nic nie gra','Dodaj folder z MP3 albo wybierz stację','Okładka z ta
  new ResizeObserver(trMeasure).observe(tr);addEventListener('resize',trMeasure);trMeasure();
  /* jednorazowo: nowa ciemna skórka z niebieskim */
  if(!store.get('navyOnce',false)){store.set('navyOnce',true);C.skin='navy';try{applyCfg();save()}catch(e){}}
+})();
+
+/* ---------- zmiana wysokości modułów: przeciągnij dolną krawędź ---------- */
+(()=>{const rz=store.get('rz',{}),ph=()=>matchMedia('(max-width:860px),(pointer:coarse)').matches;
+ const T=[{el:$('vzWrap'),k:()=>ph()?'vzm':'vzd',v:()=>ph()?'--vzc':'--vzh',min:60,max:()=>Math.round(innerHeight*.7),get:el=>ph()?$('viz').offsetHeight:el.offsetHeight},
+          {el:document.querySelector('.wavep'),k:()=>'wp',v:()=>'--wph',min:50,max:()=>Math.round(innerHeight*.6),get:el=>el.offsetHeight}];
+ const apply=()=>T.forEach(t=>{const k=t.k(),v=rz[k];if(v)R.style.setProperty(t.v(),v+'px');else R.style.removeProperty(t.v())});apply();addEventListener('resize',apply);
+ T.forEach(t=>{if(!t.el)return;const h=document.createElement('div');h.className='rzh';h.title='Przeciągnij, aby zmienić wysokość. Dwuklik: domyślna';t.el.append(h);
+  let d=null;h.addEventListener('pointerdown',e=>{d={y:e.clientY,h:t.get(t.el)};h.classList.add('on');R.classList.add('rzg');h.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation()});
+  h.addEventListener('pointermove',e=>{if(!d)return;const v=Math.max(t.min,Math.min(t.max(),Math.round(d.h+e.clientY-d.y)));rz[t.k()]=v;R.style.setProperty(t.v(),v+'px');kick()});
+  const end=()=>{if(!d)return;d=null;h.classList.remove('on');R.classList.remove('rzg');store.set('rz',rz);kick()};h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+  h.addEventListener('dblclick',()=>{delete rz[t.k()];store.set('rz',rz);apply();kick()})});
 })();
 requestAnimationFrame(loop);
 }
