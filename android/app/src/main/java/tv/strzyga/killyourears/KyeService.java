@@ -149,9 +149,43 @@ public class KyeService extends MediaLibraryService {
     }
 
     // ---------- sterowanie ze strony ----------
+    /** Linki .pls/.m3u/.asx z innych programów: pobierz listę i weź pierwszy adres strumienia. */
+    static boolean isPl(String u) { String l = u == null ? "" : u.toLowerCase(java.util.Locale.ROOT).split("[?#]")[0]; return !l.endsWith(".m3u8") && (l.endsWith(".pls") || l.endsWith(".m3u") || l.endsWith(".asx") || l.endsWith(".xspf") || l.endsWith(".ram")); }
+    static String resolvePl(String u) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(true); c.setRequestProperty("User-Agent", "KillYourEars/1.0");
+            java.io.InputStream in = c.getInputStream(); byte[] buf = new byte[65536]; int n = 0, r;
+            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+            String t = new String(buf, 0, n, "UTF-8");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)File\\d+\\s*=\\s*(https?://\\S+)").matcher(t);
+            if (m.find()) return m.group(1).trim();
+            m = java.util.regex.Pattern.compile("(?i)(?:href|location)\\s*=?\\s*[\"'>]?\\s*(https?://[^\"'<\\s]+)").matcher(t);
+            if (m.find()) return m.group(1).trim();
+            m = java.util.regex.Pattern.compile("(?m)^\\s*(https?://\\S+)").matcher(t);
+            if (m.find()) return m.group(1).trim();
+        } catch (Exception e) { } finally { if (c != null) c.disconnect(); }
+        return u;
+    }
+
     void play(String json) {
         try {
-            JSONObject j = new JSONObject(json);
+            JSONObject j0 = new JSONObject(json);
+            String u0 = j0.optString("uri");
+            if (isPl(u0)) {
+                new Thread(() -> {
+                    String r = resolvePl(u0);
+                    h.post(() -> { try { j0.put("uri", r); play2(j0); } catch (Exception e) { } });
+                }).start();
+                return;
+            }
+            play2(j0);
+        } catch (Exception e) { send("{\"st\":\"error\",\"msg\":\"bad\"}"); }
+    }
+
+    private void play2(JSONObject j) {
+        try {
             MediaItem it = build(j.optString("id"), j.optString("uri"), j.optString("title"), j.optString("sub"), j.optString("art"), j.optString("kind").equals("radio"));
             if (j.optString("kind").equals("radio")) remember(j);
             retries = 0; icy = ""; cur = it;

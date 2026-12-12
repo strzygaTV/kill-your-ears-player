@@ -624,25 +624,37 @@ async function playFile(it){
  render();renderMine();waveFor(it);
 }
 const KPROXY=/KyeProxy\//.test(navigator.userAgent);
-const streamUrl=u=>KPROXY?'https://kye.proxy/s?u='+encodeURIComponent(u):!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
+const KHTTP=/KyeHttp\//.test(navigator.userAgent);
+const streamUrl=u=>KPROXY?'https://kye.proxy/s?u='+encodeURIComponent(u):KHTTP&&/^http:/.test(u)?'kyes://s/?u='+encodeURIComponent(u):!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
 let metaT=0;
+/* linki do list odtwarzania (.pls, .m3u, .asx, .xspf) z innych programów: wyciągnij z nich adres strumienia */
+const plCache={};
+async function resolvePl(u){if(!/\.(pls|m3u|asx|xspf|ram)(\?|#|$)/i.test(u)||/\.m3u8/i.test(u))return u;if(plCache[u])return plCache[u];
+ const via=KPROXY?'https://kye.proxy/s?u='+encodeURIComponent(u):KHTTP?'kyes://s/?u='+encodeURIComponent(u):u;
+ try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);const r=await fetch(via,{signal:ac.signal});const rd=r.body.getReader();let txt='',n=0;
+  while(n<65536){const {done,value}=await rd.read();if(done)break;n+=value.length;txt+=new TextDecoder().decode(value);if(/\.pls/i.test(u)?/File1\s*=/i.test(txt)&&/\n/.test(txt.split(/File1\s*=/i)[1]||''):/https?:\/\/\S+\s/.test(txt))break}
+  clearTimeout(t);try{rd.cancel()}catch(e){}
+  const m=txt.match(/File\d+\s*=\s*(https?:\/\/\S+)/i)||txt.match(/(?:href|location)\s*=?\s*["'>]?\s*(https?:\/\/[^"'<\s]+)/i)||txt.match(/^\s*(https?:\/\/\S+)/m);
+  if(m)return plCache[u]=m[1].trim()}catch(e){}
+ return u}
 async function playStation(st){
  if(!st)return;initCtx();ctx&&ctx.state==='suspended'&&ctx.resume();
  halt();S.src='radio';S.curSt=st;S.cur=null;S.meta='';S.el=null;setMode('load');conn('Łączenie…','wait');
  $('fmt').textContent=[(st.codec||'Strumień').toUpperCase(),st.br?st.br+' kb/s':''].filter(Boolean).join(', ');
  info(st.name,[st.tags,st.country].filter(Boolean).join(' · '),'Łączenie ze stacją…',st.icon&&/^https?:/.test(st.icon)?st.icon:null);
  render();renderMine();
- if(NE){S.el=null;fa._loaded=true;fa._pl=false;KyeNative.nplay(JSON.stringify({kind:'radio',id:'s:'+st.id,uri:st.url,title:st.name,sub:[st.tags,st.country].filter(Boolean).join(' · '),art:st.icon&&/^https?:/.test(st.icon)?st.icon:''}));
+ const sUrl=await resolvePl(st.url);if(S.curSt!==st)return;
+ if(NE){S.el=null;fa._loaded=true;fa._pl=false;KyeNative.nplay(JSON.stringify({kind:'radio',id:'s:'+st.id,uri:sUrl,title:st.name,sub:[st.tags,st.country].filter(Boolean).join(' · '),art:st.icon&&/^https?:/.test(st.icon)?st.icon:''}));
   S.listen=Date.now();msg('Łączę: '+st.name);$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);if(!/^https?:\/\/kye/.test(st.url)){pollMeta(st);metaT=setInterval(()=>pollMeta(st),15000)}return}
- const u=streamUrl(st.url);
+ const u=streamUrl(sUrl);
  let ok=false;
  if(ctx){try{S.el=raC;raC.src=u;await raC.play();ok=true}catch(e){raC.removeAttribute('src');raC.load()}}
  if(!ok&&S.curSt===st){try{S.el=raP;raP.src=u;await raP.play();ok=true}catch(e){}}
  if(S.curSt!==st)return;
  if(ok){setMode('play');conn('Połączono','ok');S.listen=Date.now();msg('Słuchasz: '+st.name+(S.el===raP?' (analizator niedostępny dla tej stacji)':''));$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),ICY?3000:15000)}
- else{S.el=null;setMode('stop');conn('Błąd','err');msg(location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP, a przeglądarka blokuje to na stronie HTTPS. Wybierz inną wersję tej stacji.':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
+ else{S.el=null;setMode('stop');conn('Błąd','err');msg(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP. Przeglądarka tego nie puści, ale w aplikacji na telefon i komputer zagra.':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
  render();renderMine();
 }
 const ICY=window.KyeNative&&KyeNative.icy&&/KyeIcy\//.test(navigator.userAgent);

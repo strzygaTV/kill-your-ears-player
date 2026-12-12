@@ -1,6 +1,9 @@
 // Okno aplikacji na Windows: ładuje zawsze najnowszą wersję z GitHub Pages,
 // a bez internetu otwiera wersję wbudowaną (odtwarzacz plików działa offline).
-const { app, BrowserWindow, shell, Menu, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, shell, Menu, Tray, nativeImage, protocol, net } = require('electron');
+// Stacje nadające tylko po HTTP: strona jest na HTTPS, więc Chromium by je blokował albo podmieniał na HTTPS.
+// Dźwięk idzie przez własny bezpieczny adres kyes://s/?u=<adres>, który pobiera strumień w tle.
+protocol.registerSchemesAsPrivileged([{ scheme: 'kyes', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true, bypassCSP: true } }]);
 const fs = require('fs');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) { }
@@ -52,6 +55,20 @@ async function poll() {
     }
   } catch (e) { }
 }
+function kyeProto() {
+  protocol.handle('kyes', async req => {
+    try {
+      const u = new URL(req.url).searchParams.get('u') || '';
+      if (!/^https?:\/\//i.test(u)) return new Response('bad', { status: 400 });
+      const h = { 'User-Agent': 'KillYourEars/1.0' };
+      const rg = req.headers.get('range'); if (rg) h['Range'] = rg;
+      const r = await net.fetch(u, { headers: h, redirect: 'follow', bypassCustomProtocolHandlers: true });
+      const out = new Headers({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+      for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'icy-name', 'icy-br', 'icy-genre']) { const v = r.headers.get(k); if (v) out.set(k, v); }
+      return new Response(r.body, { status: r.status, headers: out });
+    } catch (e) { return new Response('err', { status: 502 }); }
+  });
+}
 function create() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 720, minHeight: 520,
@@ -68,7 +85,7 @@ function create() {
     h['Access-Control-Allow-Origin'] = ['*'];
     cb({ responseHeaders: h });
   });
-  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
@@ -94,5 +111,5 @@ function setupUpdates() {
   check(); setInterval(check, 3 * 60 * 60 * 1000);
   setInterval(() => { if (updReady && !playing) { quitting = true; autoUpdater.quitAndInstall(true, true); } }, 60 * 1000);
 }
-app.whenReady().then(() => { create(); makeTray(); setInterval(poll, 1500); setupUpdates(); });
+app.whenReady().then(() => { kyeProto(); create(); makeTray(); setInterval(poll, 1500); setupUpdates(); });
 app.on('window-all-closed', () => app.quit());
