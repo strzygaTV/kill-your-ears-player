@@ -102,13 +102,18 @@ input[type=range]{accent-color:var(--ac);height:auto;padding:0;border:0;backgrou
 :root[data-skin=light] .lanes{background:color-mix(in srgb,var(--bt) 80%,#fff)}
 .lanes .row{background:transparent;border-bottom-color:color-mix(in srgb,var(--ln) 60%,transparent)}.lanes .row:nth-child(even){background:#ffffff07}:root[data-skin=light] .lanes .row:nth-child(even){background:#0000000b}
 .lanes .row.isfav .tt b::after{content:" ★";color:var(--amb);font-size:11px}
-.favbar{grid-column:1/-1;--sc:var(--amb);background:var(--pn);border:1px solid color-mix(in srgb,var(--amb) 45%,var(--ln));border-radius:5px;box-shadow:inset 3px 0 0 var(--amb);overflow:hidden}
+.favbar{position:relative;grid-column:1/-1;--sc:var(--amb);background:var(--pn);border:1px solid color-mix(in srgb,var(--amb) 45%,var(--ln));border-radius:5px;box-shadow:inset 3px 0 0 var(--amb);overflow:hidden}
 .fbw{display:flex;gap:6px;overflow-x:auto;padding:6px;scrollbar-width:thin}
 .fc{flex:none;display:flex;align-items:center;gap:8px;height:46px;max-width:230px;padding:0 12px 0 5px;border-radius:6px;border:1px solid var(--ln);background:linear-gradient(color-mix(in srgb,var(--amb) 10%,var(--bt)),var(--bt));color:var(--tx);cursor:pointer;text-align:left}
 .fc:hover{filter:brightness(1.12)}.fc.on{background:linear-gradient(color-mix(in srgb,var(--ac) 45%,var(--bt)),color-mix(in srgb,var(--ac) 30%,var(--bt)));border-color:var(--ac)}
 .fc i{width:36px;height:36px;flex:none;border-radius:5px;background:#0005 center/cover no-repeat;display:grid;place-items:center;font-style:normal;font-size:18px}
 .fc b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc small{display:block;color:var(--dm);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc span{min-width:0}
 .fbe{padding:10px;color:var(--dm)}
+.favbar.fl .fbw{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:var(--fbh,260px);gap:0;padding:0;background:color-mix(in srgb,var(--bg) 72%,#000)}
+.favbar.fl .fc{max-width:none;width:100%;height:44px;border-radius:0;border:0;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);background:transparent;padding:0 10px 0 6px}
+.favbar.fl .fc:nth-child(even){background:#ffffff07}.favbar.fl .fc.on{background:color-mix(in srgb,var(--ac) 35%,transparent)}
+.favbar.fl .fc span{display:flex;align-items:baseline;gap:8px;flex:1}.favbar.fl .fc small{flex:1}.favbar.fl .fbe{border-bottom:1px solid var(--ln)}
+.favbar.fl .fvt,.favbar.fl [data-ft]{height:38px}
 .pnl{background:var(--pn);border:1px solid var(--ln);border-radius:5px;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px}
 .tabs button{padding:0 3px;font-size:10.5px}
@@ -218,7 +223,7 @@ html.rzg,html.rzg *{cursor:ns-resize!important;user-select:none!important}
 }
 @media(max-width:860px),(pointer:coarse){
  .tr{position:fixed;left:6px;right:6px;bottom:var(--trb,8px);z-index:25;padding:4px 8px 8px;gap:5px 8px;border-radius:14px;background:color-mix(in srgb,var(--pn) 70%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 8px 28px #000a,inset 0 0 0 1px #ffffff14;border-color:color-mix(in srgb,var(--ac) 35%,var(--ln))}
-.tr::before{display:none!important}.tr .met{display:none}
+.tr::before{display:none!important}.tr .met{display:none}.favbar.fl .fbw{max-height:none;overflow:visible}
  .trg{display:block;flex:0 0 100%;height:18px;margin:-2px 0 -4px;touch-action:none;cursor:grab;position:relative}.trg::before{content:"";position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--dm);opacity:.6}.tr.drag{box-shadow:0 0 0 2px var(--ac),0 8px 28px #000a}
  .tr .lcd{flex:0 0 auto;height:34px;font-size:20px;padding:0 10px;min-width:0}.tr .np{flex:1 1 0;min-width:0}.tr .np b,.tr .np span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
  .tr.mini .vol,.tr.mini .np span{display:none}
@@ -344,7 +349,7 @@ const hue=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;re
 
 /* ---------- settings ---------- */
 const SKINS=[['min','Minimal NAPIERDALATOR'],['s1984','Studio 1984 – drewno, metal i bursztyn'],['blood','Krew i kość – death metal'],['light','Jasna – papier'],['analog','Analog NAPIERDALATOR'],['future','Futuristic – studio przyszłości'],['navy','Nocny granat – ciemna z niebieskim']];
-const C=Object.assign({eco:matchMedia('(pointer:coarse)').matches,skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,viz:'analog',vizOn:true,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
+const C=Object.assign({favList:true,eco:matchMedia('(pointer:coarse)').matches,skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,viz:'analog',vizOn:true,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
 const save=()=>store.set('cfg',C);
 function applyCfg(){cssC={};if(vuC)vuC.clear();kick();R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);$('vzWrap').classList.toggle('hide',!C.vizOn);document.querySelectorAll('[data-vz]').forEach(b=>b.classList.toggle('on',b.dataset.vz===C.viz));
  $('bShuf').setAttribute('aria-pressed',C.shuf);$('bEqT').setAttribute('aria-pressed',C.eqOn&&(C.geq.some(v=>v)||C.pre!==0));$('bRep').setAttribute('aria-pressed',C.rep>0);$('bRep').classList.toggle('one',C.rep===2);$('bRep').title='Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep];
@@ -451,10 +456,10 @@ function toggleMine(st){if(!st)return;if(isMine(st.id)){S.mine=S.mine.filter(m=>
 function natLibSync(){if(NE&&KyeNative.nlib)try{KyeNative.nlib(JSON.stringify({fav:S.mine.map(s=>({id:s.id,name:s.name,url:s.url,icon:s.icon||'',tags:s.tags||''}))}))}catch(e){}}
 function renderFavBar(){const fb=$('favBar');if(!fb)return;const cur=S.src==='radio'&&S.curSt?S.curSt.id:null,nf=S.favT?S.favT.length:0;
  const cards=S.mine.map((s,i)=>`<button class="fc${cur===s.id?' on':''}" data-fi="${i}" title="${esc(s.name)}"><i${s.icon&&/^https?:/.test(s.icon)?` style="background-image:url('${esc(s.icon.replace(/'/g,'%27'))}')"`:''}>${s.icon&&/^https?:/.test(s.icon)?'':'📻'}</i><span><b>${esc(s.name)}</b><small>${esc(s.tags||s.country||'Radio')}</small></span></button>`).join('');
- const ft=`<button class="fc" data-ft="1" title="Ulubione utwory"><i>★</i><span><b>Ulubione utwory</b><small>${nf} utw.</small></span></button>`;
+ const ft=`<button class="fc" data-ft="1" title="Ulubione utwory"><i>★</i><span><b>Ulubione utwory</b><small>${nf} utw.</small></span></button><button class="fc fvt" data-fv="1" title="Zmień widok ulubionych"><i>${C.favList?'⇆':'☰'}</i><span><b>${C.favList?'Pokaż jako pasek':'Pokaż jako listę'}</b></span></button>`;fb.classList.toggle('fl',!!C.favList);
  let fw=fb.querySelector('.fbw');if(!fw){fw=document.createElement('div');fw.className='fbw';fb.appendChild(fw)}fw.innerHTML=`${cards||'<div class="fbe">Kliknij ☆ przy stacji, a pojawi się tutaj na stałe.</div>'}${ft}`;
  fb.querySelectorAll('.fc i[style]').forEach(i=>{const u=(i.style.backgroundImage.match(/url\("?(.*?)"?\)/)||[])[1];if(u){const im=new Image();im.onerror=()=>{i.style.backgroundImage='';i.textContent='📻'};im.src=u}})}
-$('favBar').onclick=e=>{const c=e.target.closest('[data-fi]');if(c){const st=S.mine[+c.dataset.fi];if(st){setTab('radio');playItem(st)}return}if(e.target.closest('[data-ft]')){S.folder='★';setTab('files');renderTree();render()}};
+$('favBar').onclick=e=>{if(e.target.closest('[data-fv]')){C.favList=!C.favList;save();renderFavBar();return}const c=e.target.closest('[data-fi]');if(c){const st=S.mine[+c.dataset.fi];if(st){setTab('radio');playItem(st)}return}if(e.target.closest('[data-ft]')){S.folder='★';setTab('files');renderTree();render()}};
 function renderMine(){natLibSync();renderFavBar();
  $('mine').innerHTML=S.mine.length?S.mine.map((s,i)=>`<div class="st${S.src==='radio'&&S.curSt&&S.curSt.id===s.id?' on':''}" data-i="${i}" title="Kliknij, aby słuchać"><b>${esc(s.name)}</b><span>${esc([s.tags||'—',s.br?s.br+' kb/s':''].filter(Boolean).join(' · '))}</span><button class="x" data-x="${i}" aria-label="Usuń z moich stacji" title="Usuń">×</button></div>`).join(''):'<p class="note">Kliknij gwiazdkę ☆ przy stacji, żeby mieć ją tutaj pod ręką.</p>';
 }
@@ -1164,6 +1169,7 @@ else info('Nic nie gra','Dodaj folder z MP3 albo wybierz stację','Okładka z ta
 /* ---------- zmiana wysokości modułów: przeciągnij dolną krawędź ---------- */
 (()=>{const rz=store.get('rz',{}),ph=()=>matchMedia('(max-width:860px),(pointer:coarse)').matches;
  const T=[{el:$('vzWrap'),k:()=>ph()?'vzm':'vzd',v:()=>ph()?'--vzc':'--vzh',min:60,max:()=>Math.round(innerHeight*.7),get:el=>ph()?$('viz').offsetHeight:el.offsetHeight},
+          {el:$('favBar'),k:()=>'fb',v:()=>'--fbh',min:90,max:()=>Math.round(innerHeight*.8),get:el=>(el.querySelector('.fbw')||el).offsetHeight},
           {el:document.querySelector('.wavep'),k:()=>'wp',v:()=>'--wph',min:50,max:()=>Math.round(innerHeight*.6),get:el=>el.offsetHeight}];
  const apply=()=>T.forEach(t=>{const k=t.k(),v=rz[k];if(v)R.style.setProperty(t.v(),v+'px');else R.style.removeProperty(t.v())});apply();addEventListener('resize',apply);
  T.forEach(t=>{if(!t.el)return;const h=document.createElement('div');h.className='rzh';h.title='Przeciągnij, aby zmienić wysokość. Dwuklik: domyślna';t.el.append(h);
