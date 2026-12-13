@@ -86,6 +86,16 @@ input[type=range]{accent-color:var(--ac);height:auto;padding:0;border:0;backgrou
 .rds b{flex:none;color:#b8ffd0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px;border-right:1px solid #1f4a2e}
 .rdsw{flex:1;overflow:hidden;white-space:nowrap;min-width:0}.rdsw span{display:inline-block}.rdsw.mq span{padding-left:100%;animation:mq var(--mqd,14s) linear infinite}
 @keyframes mq{to{transform:translateX(-100%)}}
+/* ekran jazdy: czarne tło (OLED), duże przyciski, bez wskaźników */
+.ov.drv{padding:0;background:#000}.ov.drv .dlg{width:100vw;max-width:none;min-height:100dvh;max-height:none;border-radius:0;border:0;background:#000;color:#e8eefc;padding:14px 14px 20px;gap:14px;align-content:start}
+.ov.drv .dx{width:52px;height:52px;font-size:22px;background:#0b0f18;border-color:#1b2436;color:#8aa0c8}
+.dv-n{font:800 clamp(26px,7vw,46px)/1.1 "Segoe UI",system-ui,sans-serif;padding-right:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-t{font:600 clamp(17px,4.6vw,28px)/1.25 "Segoe UI",system-ui,sans-serif;color:#7fa8ff;min-height:1.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dv-c{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}.dv-c button{height:clamp(96px,17vh,150px);border-radius:16px;background:#0b0f18;border:1px solid #1b2436;color:#e8eefc;display:grid;place-items:center}
+.dv-c button svg{width:44%;max-width:64px;height:auto;fill:currentColor}.dv-c #dvP{background:#12306b;border-color:#2b5fc4}
+.dv-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.dv-f button{height:64px;border-radius:12px;background:#0b0f18;border:1px solid #1b2436;color:#cfd9ee;font:700 16px/1.15 "Segoe UI",system-ui,sans-serif;white-space:normal;text-align:left;padding:0 12px;overflow:hidden}
+.dv-f button.on{border-color:#3d8bff;color:#fff;background:#0f2550}.dv-h{font:800 11px/1 system-ui;letter-spacing:1.5px;color:#55688c;margin-top:4px}
+@media(orientation:landscape) and (max-height:520px){.dv-c button{height:84px}.ov.drv .dlg{grid-template-columns:1fr 1fr;column-gap:16px}.dv-top{grid-column:1/-1}}
 .ov.big{padding:0}.ov.big .dlg{width:100vw;max-width:none;min-height:100dvh;max-height:none;border-radius:0;border:0;align-content:start;padding:18px;gap:14px;background:radial-gradient(circle at 30% 0,color-mix(in srgb,var(--ac) 25%,var(--pn)),var(--bg) 70%)}
 .bs{display:flex;gap:18px;align-items:center;padding-right:44px}.bsL{width:min(34vw,180px);aspect-ratio:1;flex:none;border-radius:10px;background:#0006 center/contain no-repeat;display:grid;place-items:center;font-size:64px;box-shadow:0 6px 24px #0008}
 .bsN{font-size:clamp(20px,5vw,34px);font-weight:800;line-height:1.15}.bsM{color:var(--dm);margin-top:6px}
@@ -259,6 +269,7 @@ html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
   </div>
   <div class="lcd" aria-live="off"><span id="tNow">00:00</span><small id="tTot">/ 00:00</small><span class="live hide" id="tLive">● NA ŻYWO</span></div>
   <div class="np"><b id="npT">Nic nie gra</b><span id="npS">Dodaj folder z MP3 albo wybierz stację</span></div>
+  <button id="bDrive" title="Ekran jazdy (J)" aria-label="Ekran jazdy" style="height:34px;padding:0 10px;font-size:13px;font-weight:700">🚗 Jazda</button>
   <label class="vol">Głośność <input type="range" id="vol" min="0" max="100" value="80"><span id="volT" style="width:34px">80%</span></label>
   <div class="met" title="Poziom L / P"><span>L</span><canvas id="mL"></canvas><span>P</span><canvas id="mR"></canvas></div>
  </header>
@@ -788,7 +799,7 @@ const CMDS=()=>[
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
- {g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},{g:'widok',n:(C.eco?'✓ ':'')+'Oszczędzanie baterii',a:()=>{C.eco=!C.eco;applyCfg();msg(C.eco?'Oszczędzanie baterii: wskaźniki wolniej, mniej grzania':'Pełna płynność wskaźników')}},
+ {g:'widok',n:'🚗 Ekran jazdy',k:'J',a:()=>driveScreen()},{g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},{g:'widok',n:(C.eco?'✓ ':'')+'Oszczędzanie baterii',a:()=>{C.eco=!C.eco;applyCfg();msg(C.eco?'Oszczędzanie baterii: wskaźniki wolniej, mniej grzania':'Pełna płynność wskaźników')}},
  {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
  ...(IN_APP?[]:[{g:'pomoc',n:'Zainstaluj aplikację',a:installApp}]),{g:'pomoc',n:'Pobierz aplikację (Android APK / Windows EXE)',a:()=>{const a=document.createElement('a');a.href='https://github.com/strzygaTV/kill-your-ears-player/releases/latest';a.target='_blank';a.rel='noopener';a.click()}},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
 let ddEl=null;
@@ -815,6 +826,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeDD();if(typing)e.target.blur();return}
  if(typing||document.querySelector('.ov')||e.target.closest('.kn'))return;
  if(e.code==='Space'){e.preventDefault();toggle()}
+ else if(e.key==='j'||e.key==='J'){e.preventDefault();driveScreen()}
  else if(e.key==='ArrowRight'&&e.ctrlKey){e.preventDefault();next(false)}else if(e.key==='ArrowLeft'&&e.ctrlKey){e.preventDefault();prev()}
  else if(e.key==='ArrowRight'){e.preventDefault();seek(5)}else if(e.key==='ArrowLeft'){e.preventDefault();seek(-5)}
  else if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)fit();
@@ -877,7 +889,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSnd=D
 addEventListener('resize',kick);addEventListener('pointerdown',kick,true);addEventListener('keydown',kick,true);
 function settled(){for(const k of['L','R']){const v=VZ[k];if(Math.abs(v.vel)>.002||v.ang>.01||v.bar>-85||v.clip>0)return false}for(let i=0;i<32;i++)if(VZ.sph[i]>.005)return false;return true}
 function loop(t){requestAnimationFrame(loop);
- if(document.hidden||kyeBg)return;
+ if(document.hidden||kyeBg||driveOn)return;
  const busy=S.mode==='play'||S.mode==='load'||t<kickT,iv=busy?(C.eco?66:33):(settled()?1000:50);
  if(t-lastF<iv-4)return;lastF=t;frame()}
 function frame(){
@@ -1183,6 +1195,27 @@ else info('Nic nie gra','Dodaj folder z MP3 albo wybierz stację','Okładka z ta
   const end=()=>{if(!d)return;d=null;h.classList.remove('on');R.classList.remove('rzg');store.set('rz',rz);kick()};h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
   h.addEventListener('dblclick',()=>{delete rz[t.k()];store.set('rz',rz);apply();kick()})});
 })();
+
+/* ---------- ekran jazdy ---------- */
+let driveOn=false;
+function driveUpd(){const d=document.querySelector('.ov.drv');if(!d)return;
+ const r=S.src==='radio'&&S.curSt,n=r?S.curSt.name:$('npT').textContent,t=r?(S.meta||''):$('npS').textContent;
+ const a=d.querySelector('.dv-n'),b=d.querySelector('.dv-t');if(a.textContent!==n)a.textContent=n;if(b.textContent!==t)b.textContent=t;
+ const pl=S.mode==='play'||S.mode==='load',p=d.querySelector('#dvP');if(p.dataset.pl!==String(pl)){p.dataset.pl=pl;p.innerHTML=pl?ICP:ICQ}
+ d.querySelectorAll('[data-dvi]').forEach(x=>x.classList.toggle('on',!!(r&&S.mine[+x.dataset.dvi]&&S.mine[+x.dataset.dvi].id===S.curSt.id)))}
+function driveScreen(){if(document.querySelector('.ov.drv'))return;
+ const fav=S.mine.map((st,i)=>`<button data-dvi="${i}">${esc(st.name)}</button>`).join('');
+ dialog(`<div class="dv-top"><div class="dv-n"></div><div class="dv-t"></div></div>
+ <div class="dv-c"><button id="dvPr" aria-label="Poprzedni"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM20 5v14L8.5 12z"/></svg></button><button id="dvP" aria-label="Graj / pauza"></button><button id="dvNx" aria-label="Następny"><svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM4 5v14l11.5-7z"/></svg></button></div>
+ ${fav?'<div><div class="dv-h">ULUBIONE STACJE</div></div><div class="dv-f">'+fav+'</div>':''}`,(d,close,ov)=>{
+  ov.classList.add('drv');driveOn=true;store.set('drive',true);
+  // w jeździe przyciski radia przełączają ulubione, jeśli stacja jest w ulubionych
+  const step=k=>{if(S.src==='radio'&&S.mine.length&&(!S.curSt||isMine(S.curSt.id))){const i=S.mine.findIndex(m=>S.curSt&&m.id===S.curSt.id);playStation(S.mine[(i+k+S.mine.length)%S.mine.length])}else k>0?next(false):prev()};
+  d.querySelector('#dvP').onclick=toggle;d.querySelector('#dvNx').onclick=()=>step(1);d.querySelector('#dvPr').onclick=()=>step(-1);
+  d.querySelectorAll('[data-dvi]').forEach(b=>b.onclick=()=>{const st=S.mine[+b.dataset.dvi];if(st){setTab('radio');playItem(st)}});
+  ov._onclose=()=>{driveOn=false;store.set('drive',false);kick()};driveUpd()})}
+setInterval(()=>{if(driveOn&&!document.hidden&&!kyeBg)driveUpd()},1000);$('bDrive').onclick=driveScreen;
+if(/^#jazda/.test(location.hash)||store.get('drive',false))setTimeout(driveScreen,300);
 requestAnimationFrame(loop);
 }
 </script>
