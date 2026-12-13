@@ -372,12 +372,12 @@ function mkNEl(){return{_src:'',_pos:0,_t:0,_dur:NaN,_pl:false,_loaded:false,_it
 const fa=NE?mkNEl():new Audio();if(!NE){fa.preload='auto';fa.crossOrigin='anonymous'}
 const raC=new Audio();raC.crossOrigin='anonymous';raC.preload='none';
 const raP=new Audio();raP.preload='none';
-let ctx=NE?null:undefined,eq={},pan,gain,anL,anR,anS,pre,G=[];
+let ctx=NE?null:undefined,eq={},pan,gain,anL,anR,anS,pre,G=[],lim=null;
 const BANDS=[31,62,125,250,500,1000,2000,4000,8000,16000],BL=['31','62','125','250','500','1k','2k','4k','8k','16k'];
 function initCtx(){
  if(ctx!==undefined)return;
  try{
-  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'playback'})}catch(e){ctx=new AC()}
   const sF=ctx.createMediaElementSource(fa),sR=ctx.createMediaElementSource(raC);
   eq.l=ctx.createBiquadFilter();eq.l.type='lowshelf';eq.l.frequency.value=120;
   eq.m=ctx.createBiquadFilter();eq.m.type='peaking';eq.m.frequency.value=1000;eq.m.Q.value=.9;
@@ -386,15 +386,18 @@ function initCtx(){
   G=BANDS.map((f,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===9?'highshelf':'peaking';b.frequency.value=f;b.Q.value=1.41;return b});
   const sp=ctx.createChannelSplitter(2);anL=ctx.createAnalyser();anR=ctx.createAnalyser();anS=ctx.createAnalyser();
   anL.fftSize=anR.fftSize=1024;anS.fftSize=2048;anS.smoothingTimeConstant=.72;
-  sF.connect(pre);sR.connect(pre);let nd=pre;for(const b of G){nd.connect(b);nd=b}nd.connect(eq.l);eq.l.connect(eq.m);eq.m.connect(eq.h);eq.h.connect(pan);pan.connect(gain);gain.connect(ctx.destination);
+  sF.connect(pre);sR.connect(pre);let nd=pre;for(const b of G){nd.connect(b);nd=b}nd.connect(eq.l);eq.l.connect(eq.m);eq.m.connect(eq.h);eq.h.connect(pan);pan.connect(gain);lim=ctx.createDynamicsCompressor();lim.threshold.value=-0.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.002;lim.release.value=0.08;gain.connect(lim);lim.connect(ctx.destination);
   gain.connect(sp);sp.connect(anL,0);sp.connect(anR,1);gain.connect(anS);
  }catch(e){ctx=null}
  applyAudio();
 }
 const vlin=()=>C.mute?0:C.vol/100;
+/* płynne zmiany parametrów (bez trzasków przy ruszaniu suwakami) */
+const sm=(p,v)=>{try{const t=ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.015)}catch(e){p.value=v}};
+
 function applyAudio(){
  const v=vlin();raP.volume=v;
- if(gain){gain.gain.value=v;fa.volume=1;raC.volume=1;eq.l.gain.value=C.eq[0];eq.m.gain.value=C.eq[1];eq.h.gain.value=C.eq[2];if(pan.pan)pan.pan.value=C.bal;pre.gain.value=C.eqOn?Math.pow(10,C.pre/20):1;G.forEach((b,i)=>b.gain.value=C.eqOn?C.geq[i]:0)}
+ if(gain){sm(gain.gain,v);fa.volume=1;raC.volume=1;sm(eq.l.gain,C.eq[0]);sm(eq.m.gain,C.eq[1]);sm(eq.h.gain,C.eq[2]);if(pan.pan)sm(pan.pan,C.bal);sm(pre.gain,C.eqOn?Math.pow(10,C.pre/20):1);G.forEach((b,i)=>sm(b.gain,C.eqOn?C.geq[i]:0))}
  else{fa.volume=v;raC.volume=v}
  if(NE)try{KyeNative.neq(JSON.stringify({on:!!C.eqOn,pre:+C.pre||0,g:C.geq,t:C.eq,bal:+C.bal||0}))}catch(e){}
 }

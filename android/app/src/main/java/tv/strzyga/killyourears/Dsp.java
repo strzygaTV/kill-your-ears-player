@@ -21,6 +21,9 @@ public class Dsp extends BaseAudioProcessor {
     private double[][] st = new double[0][];       // stan [filtr*kanał][2]
     private float preG = 1, gL = 1, gR = 1;
     private float[] monoBuf = new float[4096];
+    private double[] yBuf = new double[8];
+    private double lim = 1.0; private long rnd = 0x9E3779B97F4A7C15L;
+    private static final double CEIL = 0.977;   // -0.2 dBFS
 
     // pomiar
     private static final Object M = new Object();
@@ -63,8 +66,9 @@ public class Dsp extends BaseAudioProcessor {
             if (Math.abs(g[i]) < .05 || BANDS[i] >= sr / 2 - 500) continue;
             l.add(i == 0 ? shelf(true, BANDS[i], g[i], sr) : i == 9 ? shelf(false, BANDS[i], g[i], sr) : peak(BANDS[i], 1.41, g[i], sr));
         }
-        cf = l.toArray(new double[0][]);
-        st = new double[cf.length * ch][2];
+        double[][] ncf = l.toArray(new double[0][]);
+        if (ncf.length != cf.length || st.length != ncf.length * ch) st = new double[ncf.length * ch][2];
+        cf = ncf;
         preG = on ? (float) Math.pow(10, pre / 20) : 1f;
         gL = bal > 0 ? 1 - bal : 1; gR = bal < 0 ? 1 + bal : 1;
         dirty = false;
@@ -86,20 +90,47 @@ public class Dsp extends BaseAudioProcessor {
         double[][] f = cf, s = st; int nf = f.length;
         float lp = 0, rp = 0; double ls = 0, rs = 0; int frames = 0;
         int need = len / 2 / ch + 1; if (monoBuf.length < need) monoBuf = new float[need]; float[] mono = monoBuf; int mi = 0;
+        // Tor bez obróbki (korektor wyłączony, płaskie ustawienia): próbki przechodzą bit w bit.
+        boolean pass = nf == 0 && preG == 1f && gL == 1f && gR == 1f;
+        double rel = 1 - Math.exp(-1.0 / (0.08 * sr));     // limiter: powrót wzmocnienia ~80 ms
+        double[] y = yBuf.length >= ch ? yBuf : (yBuf = new double[ch]);
         while (inb.remaining() >= 2 * ch) {
             float sum = 0;
+            if (pass) {
+                for (int c = 0; c < ch; c++) {
+                    short v = inb.getShort(); out.putShort(v);
+                    double x = v / 32768.0; float a = (float) Math.abs(x);
+                    if (c == 0 || ch == 1) { if (a > lp) lp = a; ls += x * x; }
+                    if (c == 1 || ch == 1) { if (a > rp) rp = a; rs += x * x; }
+                    sum += x;
+                }
+                mono[mi++] = sum / ch; frames++;
+                continue;
+            }
+            double pk = 0;
             for (int c = 0; c < ch; c++) {
                 double x = inb.getShort() / 32768.0 * preG;
                 for (int k = 0; k < nf; k++) {
                     double[] q = f[k], z = s[k * ch + c];
-                    double y = q[0] * x + z[0];
-                    z[0] = q[1] * x - q[3] * y + z[1];
-                    z[1] = q[2] * x - q[4] * y;
-                    x = y;
+                    double o = q[0] * x + z[0];
+                    z[0] = q[1] * x - q[3] * o + z[1];
+                    z[1] = q[2] * x - q[4] * o;
+                    x = o;
                 }
                 x *= (c == 0 ? gL : c == 1 ? gR : 1);
-                if (x > 1) x = 1; else if (x < -1) x = -1;
-                out.putShort((short) Math.round(x * 32767));
+                y[c] = x; double ax = Math.abs(x); if (ax > pk) pk = ax;
+            }
+            // Miękki limiter (wspólny dla kanałów) zamiast twardego obcinania: bez trzasków przy podbiciu korektora.
+            double tg = pk * lim > CEIL ? CEIL / pk : 1.0;
+            if (tg < lim) lim = tg; else lim += (1.0 - lim) * rel;
+            for (int c = 0; c < ch; c++) {
+                double x = y[c] * lim;
+                // Dither TPDF przy zaokrąglaniu do 16 bitów: mniej zniekształceń w cichych fragmentach.
+                rnd ^= rnd << 13; rnd ^= rnd >>> 7; rnd ^= rnd << 17; double d1 = (rnd & 0xFFFFFF) / 16777216.0;
+                rnd ^= rnd << 13; rnd ^= rnd >>> 7; rnd ^= rnd << 17; double d2 = (rnd & 0xFFFFFF) / 16777216.0;
+                long q = Math.round(x * 32768.0 + (d1 - d2));
+                if (q > 32767) q = 32767; else if (q < -32768) q = -32768;
+                out.putShort((short) q);
                 float a = (float) Math.abs(x);
                 if (c == 0 || ch == 1) { if (a > lp) lp = a; ls += x * x; }
                 if (c == 1 || ch == 1) { if (a > rp) rp = a; rs += x * x; }
@@ -115,7 +146,7 @@ public class Dsp extends BaseAudioProcessor {
         }
     }
 
-    @Override protected void onFlush() { st = new double[cf.length * ch][2]; }
+    @Override protected void onFlush() { st = new double[cf.length * ch][2]; lim = 1.0; }
     @Override protected void onReset() { dirty = true; }
 
     /** pkL,rmsL,pkR,rmsR (dB) + 32 pasma widma 0..1 */
