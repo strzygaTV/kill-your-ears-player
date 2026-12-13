@@ -105,7 +105,9 @@ public class KyeService extends MediaLibraryService {
         h.postDelayed(tick, 1000);
     }
 
-    private final Runnable tick = new Runnable() { @Override public void run() { if (player != null && player.isPlaying() && MainActivity.fg) emit(); if (h != null) h.postDelayed(this, MainActivity.fg ? 1000 : 5000); } };
+    /* Co sekundę stan dla ekranu tylko wtedy, gdy aplikacja jest widoczna. W tle zegar całkiem stoi (zero wybudzeń). */
+    private final Runnable tick = new Runnable() { @Override public void run() { if (!MainActivity.fg) return; if (player != null && player.isPlaying()) emit(); if (h != null) h.postDelayed(this, 1000); } };
+    void startTick() { if (h == null) return; h.removeCallbacks(tick); h.postDelayed(tick, 1000); }
 
     @Nullable @Override public MediaLibrarySession onGetSession(MediaSession.ControllerInfo c) { return session; }
 
@@ -186,7 +188,10 @@ public class KyeService extends MediaLibraryService {
 
     private void play2(JSONObject j) {
         try {
-            MediaItem it = build(j.optString("id"), j.optString("uri"), j.optString("title"), j.optString("sub"), j.optString("art"), j.optString("kind").equals("radio"));
+            boolean radio = j.optString("kind").equals("radio");
+            MediaItem it = build(j.optString("id"), j.optString("uri"), j.optString("title"), j.optString("sub"), j.optString("art"), radio);
+            // Pliki z telefonu nie potrzebują blokady Wi-Fi: trzymamy ją tylko dla radia.
+            try { player.setWakeMode(radio ? C.WAKE_MODE_NETWORK : C.WAKE_MODE_LOCAL); } catch (Exception e) { }
             if (j.optString("kind").equals("radio")) remember(j);
             retries = 0; icy = ""; cur = it;
             player.setMediaItem(it);

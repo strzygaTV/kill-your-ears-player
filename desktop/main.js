@@ -90,6 +90,9 @@ function create() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
   win.webContents.on('before-input-event', (e, i) => { if (i.key === 'F11' && i.type === 'keyDown') win.setFullScreen(!win.isFullScreen()); if (i.key === 'F5' && i.type === 'keyDown') win.webContents.reloadIgnoringCache(); });
+  // Bateria laptopa: schowane okno nie rysuje wskaźników (muzyka gra dalej).
+  const bg = b => { if (win) win.webContents.executeJavaScript('window.__kyeBg&&window.__kyeBg(' + b + ')').catch(() => {}); };
+  win.on('hide', () => bg(true)); win.on('minimize', () => bg(true)); win.on('show', () => bg(false)); win.on('restore', () => bg(false));
   win.on('minimize', e => { if (tcfg.minToTray && tray) { e.preventDefault(); win.hide(); } });
   win.on('close', e => { if (!quitting && tcfg.closeToTray && tray) { e.preventDefault(); win.hide(); } });
   win.loadURL(URL);

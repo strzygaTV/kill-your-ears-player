@@ -411,11 +411,16 @@ public class MainActivity extends Activity {
             if (u != null && u.startsWith("file:") && net && !busy) web.loadUrl(URL);
         } catch (Exception e) { }
         if (web != null) { web.onResume(); web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(false)", null); }
-        if (KyeService.inst != null) KyeService.inst.emit();
+        if (web != null) web.resumeTimers();
+        if (KyeService.inst != null) { KyeService.inst.emit(); KyeService.inst.startTick(); }
     }
     @Override protected void onStop() {
         super.onStop(); fg = false;
-        if (web != null) { web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(true)", null); web.onPause(); }
+        if (web != null) {
+            web.evaluateJavascript("window.__kyeBg&&window.__kyeBg(true)", null); web.onPause();
+            // Gdy muzyka gra w usłudze, strona w tle nie potrzebuje żadnych zegarów (zdarzenia z usługi i tak dochodzą).
+            if (!isInPictureInPictureMode()) web.pauseTimers();
+        }
     }
 
     @Override

@@ -224,6 +224,7 @@ html.rzg,html.rzg *{cursor:ns-resize!important;user-select:none!important}
 @media(max-width:860px),(pointer:coarse){
  .tr{position:fixed;left:6px;right:6px;bottom:var(--trb,8px);z-index:25;padding:4px 8px 8px;gap:5px 8px;border-radius:14px;background:color-mix(in srgb,var(--pn) 70%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 8px 28px #000a,inset 0 0 0 1px #ffffff14;border-color:color-mix(in srgb,var(--ac) 35%,var(--ln))}
 .tr::before{display:none!important}.tr .met{display:none}.favbar.fl .fbw{max-height:none;overflow:visible}
+ :root.eco .tr{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--pn) 93%,transparent)}
  .trg{display:block;flex:0 0 100%;height:18px;margin:-2px 0 -4px;touch-action:none;cursor:grab;position:relative}.trg::before{content:"";position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--dm);opacity:.6}.tr.drag{box-shadow:0 0 0 2px var(--ac),0 8px 28px #000a}
  .tr .lcd{flex:0 0 auto;height:34px;font-size:20px;padding:0 10px;min-width:0}.tr .np{flex:1 1 0;min-width:0}.tr .np b,.tr .np span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
  .tr.mini .vol,.tr.mini .np span{display:none}
@@ -351,7 +352,7 @@ const hue=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;re
 const SKINS=[['min','Minimal NAPIERDALATOR'],['s1984','Studio 1984 – drewno, metal i bursztyn'],['blood','Krew i kość – death metal'],['light','Jasna – papier'],['analog','Analog NAPIERDALATOR'],['future','Futuristic – studio przyszłości'],['navy','Nocny granat – ciemna z niebieskim']];
 const C=Object.assign({favList:true,eco:matchMedia('(pointer:coarse)').matches,skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,viz:'analog',vizOn:true,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
 const save=()=>store.set('cfg',C);
-function applyCfg(){cssC={};if(vuC)vuC.clear();kick();R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);$('vzWrap').classList.toggle('hide',!C.vizOn);document.querySelectorAll('[data-vz]').forEach(b=>b.classList.toggle('on',b.dataset.vz===C.viz));
+function applyCfg(){R.classList.toggle('eco',!!C.eco);cssC={};if(vuC)vuC.clear();kick();R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);$('vzWrap').classList.toggle('hide',!C.vizOn);document.querySelectorAll('[data-vz]').forEach(b=>b.classList.toggle('on',b.dataset.vz===C.viz));
  $('bShuf').setAttribute('aria-pressed',C.shuf);$('bEqT').setAttribute('aria-pressed',C.eqOn&&(C.geq.some(v=>v)||C.pre!==0));$('bRep').setAttribute('aria-pressed',C.rep>0);$('bRep').classList.toggle('one',C.rep===2);$('bRep').title='Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep];
  $('vol').value=C.vol;$('volT').textContent=(C.mute?'—':C.vol+'%');document.querySelectorAll('.keys [data-key=mute]').forEach(b=>b.classList.toggle('on',C.mute));
  applyAudio();drawKnobs();save()}
@@ -837,6 +838,7 @@ const fbuf=new Uint8Array(1024),tbuf=new Float32Array(1024);
 const playingGraph=()=>S.mode==='play'&&(S.el===fa||S.el===raC)&&!!anS;
 function bars(g,W,H,n,col){if(!anS)return false;anS.getByteFrequencyData(fbuf);const bw=W/n;let any=false;g.fillStyle=col;for(let i=0;i<n;i++){const f=20*Math.pow(1000,(i+.5)/n),idx=Math.min(1023,Math.round(f/(ctx.sampleRate/2)*1024)),v=fbuf[idx]/255;if(v>0)any=true;g.globalAlpha=.45+.55*v;g.fillRect(i*bw+1,H-v*H,Math.max(1,bw-2),v*H)}g.globalAlpha=1;return any}
 function drawWave(){
+ if(S.src==='radio'&&S.mode!=='stop'&&!playingGraph()){const c=$('wave'),wk=[c.clientWidth,c.clientHeight,S.mode,C.rm||S.mode!=='play'||Math.floor(Date.now()/700)%2===0,C.skin,C.eco].join();if(wk===drawWave.k)return;drawWave.k=wk}else drawWave.k='';
  const[g,W,H]=fit2($('wave'));g.clearRect(0,0,W,H);const wv=css('--wv'),red=css('--red');
  g.strokeStyle=css('--dm');g.globalAlpha=.15;for(let i=1;i<16;i++){const x=Math.round(i*W/16)+.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}g.globalAlpha=1;
  if(S.src==='radio'&&S.mode!=='stop'){
@@ -851,7 +853,7 @@ function drawWave(){
  if(S.src==='file'&&d){g.fillStyle=red;g.fillRect(Math.round(W*pos)-1,0,2,H)}
 }
 $('wave').addEventListener('click',e=>{if(S.src!=='file'||!fa.duration)return;const r=$('wave').getBoundingClientRect();fa.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*fa.duration});
-function drawMini(){const c=document.querySelector('.row.cur canvas');if(!c)return;const[g,W,H]=fit2(c);g.clearRect(0,0,W,H);const wv=css('--wv');
+function drawMini(){const c=document.querySelector('.row.cur canvas');if(!c)return;if(!(S.src==='file'&&peaks)&&!(S.src==='radio'&&playingGraph())&&S.src!=='file'){const k=[c.clientWidth,c.clientHeight,S.cur,S.curSt&&S.curSt.id,C.skin].join();if(c._k===k)return;c._k=k}else c._k='';const[g,W,H]=fit2(c);g.clearRect(0,0,W,H);const wv=css('--wv');
  if(S.src==='file'&&peaks){const n=60,st=peaks.length/n;g.fillStyle=wv;for(let i=0;i<n;i++){let m=0;for(let j=Math.floor(i*st);j<(i+1)*st;j++)m=Math.max(m,peaks[j]);const h=Math.max(1,m*(H-4));g.fillRect(i*W/n,(H-h)/2,Math.max(1,W/n-1),h)}}
  else if(!(S.src==='radio'&&playingGraph()&&bars(g,W,H,30,wv))){g.fillStyle=wv;g.globalAlpha=.4;g.fillRect(0,H/2-1,W,2);g.globalAlpha=1}
  if(S.src==='file'&&fa.duration){g.fillStyle=css('--red');g.fillRect(Math.round(fa.currentTime/fa.duration*W)-1,0,2,H)}}
@@ -876,7 +878,7 @@ addEventListener('resize',kick);addEventListener('pointerdown',kick,true);addEve
 function settled(){for(const k of['L','R']){const v=VZ[k];if(Math.abs(v.vel)>.002||v.ang>.01||v.bar>-85||v.clip>0)return false}for(let i=0;i<32;i++)if(VZ.sph[i]>.005)return false;return true}
 function loop(t){requestAnimationFrame(loop);
  if(document.hidden||kyeBg)return;
- const busy=S.mode==='play'||S.mode==='load'||t<kickT,iv=busy?(C.eco?50:33):(settled()?1000:50);
+ const busy=S.mode==='play'||S.mode==='load'||t<kickT,iv=busy?(C.eco?66:33):(settled()?1000:50);
  if(t-lastF<iv-4)return;lastF=t;frame()}
 function frame(){
  if(S.src==='file'&&S.mode!=='stop'){setT('tNow',lcd(fa.currentTime));setT('tTot','/ '+lcd(fa.duration))}
