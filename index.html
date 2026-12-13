@@ -192,6 +192,7 @@ h4{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--dm)}
 h4+.eqg{margin-top:-2px}.geq{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;text-align:center;font-size:11px;color:var(--dm);padding:6px;background:var(--bg);border:1px solid var(--ln);border-radius:4px}.geq label{display:flex;flex-direction:column;align-items:center;gap:2px}.geq label:first-child{border-right:1px solid var(--ln)}.geq input{writing-mode:vertical-lr;direction:rtl;height:130px;width:24px}.geq b{font-size:10px;color:var(--tx);font-weight:600;white-space:nowrap}
 #eqSpec{width:100%;height:120px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;display:block}
 .hide{display:none!important}
+.wvx{position:absolute;right:6px;top:6px;z-index:3;height:24px;width:28px;padding:0;font-size:12px;opacity:.5}.wvx:hover{opacity:1}
 .rzh{position:absolute;left:0;right:0;bottom:0;height:9px;cursor:ns-resize;z-index:3;touch-action:none}.rzh::after{content:"";position:absolute;left:50%;bottom:2px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:var(--dm);opacity:.25;transition:opacity .15s}.rzh:hover::after,.rzh.on::after{opacity:.9;background:var(--ac)}
 html.rzg,html.rzg *{cursor:ns-resize!important;user-select:none!important}
 .tb button{display:grid;place-items:center;position:relative}.tb .ic{width:20px;height:20px;fill:currentColor;display:block}.tb .r1{display:none;position:absolute;right:5px;bottom:3px;font:800 10px/1 system-ui;font-style:normal}.tb .one .r1{display:block}
@@ -214,7 +215,7 @@ html.rzg,html.rzg *{cursor:ns-resize!important;user-select:none!important}
  .tr{gap:6px}.tb{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.tb button{width:auto!important;min-width:0;height:48px;font-size:15px!important}.tb .ic{width:24px;height:24px}
 
  .lcd{justify-content:center}.vol{flex:1 1 100%;display:flex;align-items:center;gap:8px}.vol input{flex:1;min-width:0}.met{flex:1 1 100%;width:auto}
- .sb{height:auto;min-height:24px;flex-wrap:wrap;gap:4px 12px;padding:6px 10px;font-size:12px;white-space:normal;line-height:1.35}.sb>span{min-width:0;overflow-wrap:anywhere}#msg{flex:1 1 100%;order:3}.sb .cn{margin-left:auto}#syncS{order:4;margin-left:0!important;height:32px!important;font-size:12px!important}#buf:empty{display:none}
+ .sb{height:auto;min-height:24px;flex-wrap:wrap;gap:4px 12px;padding:6px 10px;font-size:12px;white-space:normal;line-height:1.35}.sb>span{min-width:0;overflow-wrap:anywhere}#msg{flex:1 1 100%;order:3}.sb .cn{margin-left:auto}#syncS,#updB{order:4;margin-left:0!important;height:32px!important;font-size:12px!important}#buf:empty{display:none}
  .side button,.pnl button{min-height:38px}
  .ov{padding:8px 0 16px}.dlg .act{flex-wrap:wrap}.dlg .act button{min-height:42px}.dlg{max-height:calc(100dvh - 24px)}.dlg h3{order:-2}#qrScan{order:-1;min-height:48px;font-size:15px;font-weight:700;background:var(--ac);color:var(--on);border:0}#qrBox{justify-self:center}.dlg div:has(>#qrBox){grid-template-columns:1fr!important}
  .dd{max-width:calc(100vw - 8px);max-height:75vh;overflow:auto}.dd button{height:38px;font-size:14px}
@@ -331,7 +332,7 @@ html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
     <div class="lh"><b id="lTitle">Utwory</b><input id="flt" placeholder="Filtruj…" autocomplete="off" aria-label="Filtruj listę"><label class="sel"><select id="sort" aria-label="Sortuj"></select></label><span class="cnt" id="cnt"></span></div>
     <div class="lanes" id="lanes"></div>
    </div>
-   <div class="wavep"><canvas id="wave"></canvas><span class="tl" id="wLbl">Fala dźwięku · kliknij, aby przewinąć</span></div>
+   <div class="wavep" id="waveP"><button class="wvx" id="wvX" title="Wyłącz analizator (włączysz w menu Widok)" aria-label="Wyłącz analizator">✕</button><canvas id="wave"></canvas><span class="tl" id="wLbl">Fala dźwięku · kliknij, aby przewinąć</span></div>
   </section>
 
   <section class="pnl side" data-sec="TERAZ GRA">
@@ -343,7 +344,7 @@ html.pip .vz canvas{flex:1;height:auto!important;min-height:0}
   </section>
  </div>
 
- <footer class="sb"><span id="fmt">—</span><span id="buf"></span><span id="msg">Gotowe</span><span class="cn" id="cn"></span><button class="cn" id="syncS" style="background:none;border:0;height:20px;padding:0 4px;font-size:11px;color:var(--dm)" title="Synchronizacja ulubionych">☁ Synchronizacja</button></footer>
+ <footer class="sb"><span id="fmt">—</span><span id="buf"></span><span id="msg">Gotowe</span><span class="cn" id="cn"></span><button class="cn" id="updB" style="background:none;border:0;height:20px;padding:0 4px;font-size:11px;color:var(--dm)" title="Pobierz najnowszą wersję">⟳ Aktualizuj</button><button class="cn" id="syncS" style="background:none;border:0;height:20px;padding:0 4px;font-size:11px;color:var(--dm)" title="Synchronizacja ulubionych">☁ Synchronizacja</button></footer>
 </div>
 
 <script>
@@ -361,9 +362,9 @@ const hue=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;re
 
 /* ---------- settings ---------- */
 const SKINS=[['min','Minimal NAPIERDALATOR'],['s1984','Studio 1984 – drewno, metal i bursztyn'],['blood','Krew i kość – death metal'],['light','Jasna – papier'],['analog','Analog NAPIERDALATOR'],['future','Futuristic – studio przyszłości'],['navy','Nocny granat – ciemna z niebieskim']];
-const C=Object.assign({favList:true,eco:matchMedia('(pointer:coarse)').matches,skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,viz:'analog',vizOn:true,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
+const C=Object.assign({waveOn:false,favList:true,eco:matchMedia('(pointer:coarse)').matches,skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,viz:'analog',vizOn:true,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
 const save=()=>store.set('cfg',C);
-function applyCfg(){R.classList.toggle('eco',!!C.eco);cssC={};if(vuC)vuC.clear();kick();R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);$('vzWrap').classList.toggle('hide',!C.vizOn);document.querySelectorAll('[data-vz]').forEach(b=>b.classList.toggle('on',b.dataset.vz===C.viz));
+function applyCfg(){R.classList.toggle('eco',!!C.eco);{const w=document.getElementById('waveP');if(w)w.classList.toggle('hide',!C.waveOn)}cssC={};if(vuC)vuC.clear();kick();R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);$('vzWrap').classList.toggle('hide',!C.vizOn);document.querySelectorAll('[data-vz]').forEach(b=>b.classList.toggle('on',b.dataset.vz===C.viz));
  $('bShuf').setAttribute('aria-pressed',C.shuf);$('bEqT').setAttribute('aria-pressed',C.eqOn&&(C.geq.some(v=>v)||C.pre!==0));$('bRep').setAttribute('aria-pressed',C.rep>0);$('bRep').classList.toggle('one',C.rep===2);$('bRep').title='Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep];
  $('vol').value=C.vol;$('volT').textContent=(C.mute?'—':C.vol+'%');document.querySelectorAll('.keys [data-key=mute]').forEach(b=>b.classList.toggle('on',C.mute));
  applyAudio();drawKnobs();save()}
@@ -800,8 +801,8 @@ const CMDS=()=>[
  {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
  {g:'widok',n:'🚗 Ekran jazdy',k:'J',a:()=>driveScreen()},{g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},{g:'widok',n:(C.eco?'✓ ':'')+'Oszczędzanie baterii',a:()=>{C.eco=!C.eco;applyCfg();msg(C.eco?'Oszczędzanie baterii: wskaźniki wolniej, mniej grzania':'Pełna płynność wskaźników')}},
- {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
- ...(IN_APP?[]:[{g:'pomoc',n:'Zainstaluj aplikację',a:installApp}]),{g:'pomoc',n:'Pobierz aplikację (Android APK / Windows EXE)',a:()=>{const a=document.createElement('a');a.href='https://github.com/strzygaTV/kill-your-ears-player/releases/latest';a.target='_blank';a.rel='noopener';a.click()}},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
+ {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},{g:'widok',n:(C.waveOn?'✓ ':'')+'Analizator widma / fala dźwięku',k:'A',a:()=>{C.waveOn=!C.waveOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
+ ...(IN_APP?[]:[{g:'pomoc',n:'Zainstaluj aplikację',a:installApp}]),{g:'pomoc',n:'⟳ Aktualizuj teraz',a:updateNow},{g:'pomoc',n:'Pobierz aplikację (Android APK / Windows EXE)',a:()=>{const a=document.createElement('a');a.href='https://github.com/strzygaTV/kill-your-ears-player/releases/latest';a.target='_blank';a.rel='noopener';a.click()}},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
 let ddEl=null;
 function closeDD(){ddEl&&ddEl.remove();ddEl=null;document.querySelectorAll('.mb>button').forEach(b=>b.classList.remove('open'))}
 $('mb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const was=b.classList.contains('open');closeDD();if(was)return;
@@ -827,6 +828,7 @@ document.addEventListener('keydown',e=>{
  if(typing||document.querySelector('.ov')||e.target.closest('.kn'))return;
  if(e.code==='Space'){e.preventDefault();toggle()}
  else if(e.key==='j'||e.key==='J'){e.preventDefault();driveScreen()}
+ else if((e.key==='a'||e.key==='A')&&!e.ctrlKey){e.preventDefault();C.waveOn=!C.waveOn;applyCfg()}
  else if(e.key==='ArrowRight'&&e.ctrlKey){e.preventDefault();next(false)}else if(e.key==='ArrowLeft'&&e.ctrlKey){e.preventDefault();prev()}
  else if(e.key==='ArrowRight'){e.preventDefault();seek(5)}else if(e.key==='ArrowLeft'){e.preventDefault();seek(-5)}
  else if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)fit();
@@ -897,7 +899,7 @@ function frame(){
  else if(S.src==='radio'&&S.mode==='play')setT('tNow',lcd((Date.now()-S.listen)/1000));
  else if(S.mode==='stop')setT('tNow','00:00');
  const l=meter($('mL'),anL,0),r=meter($('mR'),anR,1);
- drawWave();drawMini();drawViz();
+ if(C.waveOn)drawWave();drawMini();drawViz();
  if(S.src==='radio'&&S.el&&S.mode==='play'){try{const b=S.el.buffered;if(b.length)setT('buf','Bufor: '+Math.max(0,b.end(b.length-1)-S.el.currentTime).toLocaleString('pl-PL',{maximumFractionDigits:1})+' s')}catch(e){}}
  if(C.deck){const tgt=vlin()*.85+((l+r)/2)*.15*(S.mode==='play'?1:0);needle=C.rm?tgt:needle+(tgt-needle)*.12;$('vuNeedle').setAttribute('transform',`rotate(${-48+needle*96} 105 118)`)}
  if(eqOpen){const c=$('eqSpec');if(c){const[g,W,H]=fit2(c);g.clearRect(0,0,W,H);if(!(playingGraph()&&bars(g,W,H,96,css('--wv')))){g.fillStyle=css('--dm');g.font='12px system-ui,sans-serif';g.fillText('Analizator działa podczas odtwarzania',10,H-10)}eqCurve(g,W,H)}}}
@@ -1104,7 +1106,7 @@ ${has?'<div style="display:grid;grid-template-columns:180px 1fr;gap:10px;align-i
  d.querySelector('#tkOk').onclick=async()=>{const v=d.querySelector('#tkIn').value.trim();if(v){store.set('ghtoken',v);store.set('gistId','')}if(!tok()){msg('Wklej token');return}close();await syncNow(true);msg($('syncS').textContent);if(tok())syncDlg()};
  d.querySelector('#qrScan').onclick=()=>{close();scanQR()};if(has){const qb=d.querySelector('#qrBox');(store.get('gistId','')?Promise.resolve():findGist().catch(()=>{})).then(()=>drawQR(qb))}
  const off=d.querySelector('#tkOff');if(off)off.onclick=()=>{store.set('ghtoken','');store.set('gistId','');syncLbl('');close();msg('Synchronizacja wyłączona na tym urządzeniu')}})}
-$('syncS').onclick=syncDlg;
+$('syncS').onclick=syncDlg;$('updB').onclick=()=>updateNow();$('wvX').onclick=()=>{C.waveOn=false;applyCfg();msg('Analizator wyłączony. Włączysz go w menu Widok')};
 
 /* ---------- covers from MusicBrainz / Cover Art Archive ---------- */
 const covers=store.get('covers',{});let cq=[],cBusy=false;
@@ -1131,21 +1133,26 @@ if(window.KyeNative&&KyeNative.media){let mT=0;const natMedia=()=>{clearTimeout(
 if(!window.__kyeCmd)window.__kyeCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next(false);else if(c==='prev')prev();else if(c==='stop')stop()};
 window.__kyeState=()=>({mode:S.mode,title:$('npT').textContent,sub:$('npS').textContent});
 /* sprawdzanie nowej wersji aplikacji (APK / EXE) */
-async function checkAppUpdate(){try{
- const mine=window.KyeNative&&KyeNative.appVersion?KyeNative.appVersion():(navigator.userAgent.match(/KyeVer\/([\d.]+)/)||[])[1];if(!mine)return;
+async function checkAppUpdate(manual){lastUpd=Date.now();try{
+ const mine=window.KyeNative&&KyeNative.appVersion?KyeNative.appVersion():(navigator.userAgent.match(/KyeVer\/([\d.]+)/)||[])[1];if(!mine){if(manual)freshReload('Strona jest zawsze najnowsza. Odświeżam…');return}
  const r=await fetch('https://api.github.com/repos/strzygaTV/kill-your-ears-player/releases/latest');if(!r.ok)return;const j=await r.json();const v=String(j.tag_name||'').replace(/^v/,'');
  const cmp=(a,b)=>{a=a.split('.').map(Number);b=b.split('.').map(Number);for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return(a[i]||0)-(b[i]||0)}return 0};
- if(!v||cmp(v,mine)<=0||store.get('skipVer','')===v)return;
+ if(!v||cmp(v,mine)<=0||(!manual&&store.get('skipVer','')===v)){if(manual)freshReload('Masz najnowszą wersję aplikacji ('+mine+'). Odświeżam wygląd…');return}
  const android=/android/i.test(navigator.userAgent),as=(j.assets||[]).find(x=>android?/\.apk$/.test(x.name):/Setup.*\.exe$/.test(x.name));
  const url=as?as.browser_download_url:'https://github.com/strzygaTV/kill-your-ears-player/releases/latest';
- if(/KyeAuto\//.test(navigator.userAgent))return;
+ if(/KyeAuto\//.test(navigator.userAgent)){if(manual)msg('Wersja '+v+' pobiera się w tle i zainstaluje się sama po zamknięciu programu');return}
  if(android&&as&&window.KyeNative&&KyeNative.nupdate&&/KyeUpd\//.test(navigator.userAgent)){msg('Aktualizuję aplikację do wersji '+v+'…');
   window.__kyeUpd=e=>{if(e.st==='download')msg('Pobieram aktualizację '+v+': '+e.p+'%');else if(e.st==='installing')msg('Instaluję wersję '+v+'…');else if(e.st==='confirm')msg('Potwierdź instalację aktualizacji '+v);
    else if(e.st==='fail'){msg('Aktualizacja nie weszła');if(e.code===5||/conflict|signature|incompatible/i.test(e.msg||''))dialog(`<h3>Jednorazowo: odinstaluj starą wersję</h3><p class="note">Ta wersja aplikacji była podpisana starym kluczem, więc Android nie pozwala jej podmienić. Odinstaluj aplikację KILL YOUR EARS i zainstaluj ją jeszcze raz z linku poniżej. Od tej wersji aktualizacje będą się instalowały same.</p><div class="act"><button data-close>Później</button><a class="btn on" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;padding:0 14px;min-height:34px;border-radius:4px;background:var(--ac);color:var(--on);text-decoration:none;font-weight:700">Pobierz APK</a></div>`)}};
   KyeNative.nupdate(url);return}
  dialog(`<h3>Nowa wersja aplikacji: ${esc(v)}</h3><p class="note">Masz wersję ${esc(mine)}. Wygląd i większość poprawek wchodzi sama, ale ta wersja zmienia samą aplikację${android?' na telefonie':' na komputerze'}, więc trzeba ją pobrać i zainstalować na starą (ustawienia i ulubione zostają).</p><div class="act" style="flex-wrap:wrap"><button id="upSkip">Pomiń tę wersję</button><button data-close>Później</button><a class="btn on" id="upGo" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;padding:0 14px;min-height:34px;border-radius:4px;background:var(--ac);color:var(--on);text-decoration:none;font-weight:700">Pobierz ${android?'APK':'instalator'}</a></div>`,(d,close)=>{d.querySelector('#upSkip').onclick=()=>{store.set('skipVer',v);close()};d.querySelector('#upGo').addEventListener('click',()=>setTimeout(close,300))})
-}catch(e){}}
+}catch(e){if(manual)msg('Brak połączenia z serwerem aktualizacji')}}
+let lastUpd=0;
+function freshReload(t){msg(t);setTimeout(()=>{try{caches&&caches.keys().then(k=>k.forEach(n=>caches.delete(n)))}catch(e){}location.reload()},900)}
+function updateNow(){msg('Sprawdzam aktualizacje…');checkAppUpdate(true)}
 setTimeout(checkAppUpdate,4000);
+/* aplikacja może być otwarta całymi dniami: sprawdzaj też po powrocie na ekran, najwyżej co 30 min */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpd>18e5)setTimeout(checkAppUpdate,1500)});
 applyCfg();renderTree();renderMine();checkPairHash();if(NE)applyAudio();if(tok())syncNow(false);else syncLbl('☁ Synchronizacja');
 setTab(location.hash.slice(1)==='radio'?'radio':'files');
 const lq=store.get('lastQ',null);loadStations(lq?lq[0]:QUICK[0][1],lq?lq[1]:QUICK[0][0],true);loadCountries();
