@@ -292,6 +292,24 @@ public class MainActivity extends Activity {
         if ("killyourears".equals(u.getScheme())) mode = u.getHost();
         else { String f = u.getFragment(); if ("play".equals(f) || "auto".equals(f) || "mini".equals(f)) mode = f; }
         if (mode == null) return false;
+        if (mode.equals("open")) { if (fresh) web.loadUrl(URL); return true; }
+        if (mode.equals("station")) {
+            // Stacja przekazana z przeglądarki (strona HTTPS nie może grać HTTP): zagraj ją tutaj.
+            try {
+                String url = u.getQueryParameter("u");
+                if (url == null || !url.startsWith("http")) return false;
+                String id = u.getQueryParameter("id"); if (id == null || id.isEmpty()) id = "u-" + Math.abs(url.hashCode());
+                final JSONObject j = new JSONObject().put("kind", "radio").put("id", "s:" + id).put("uri", url)
+                    .put("title", u.getQueryParameter("n") == null ? url : u.getQueryParameter("n"))
+                    .put("sub", u.getQueryParameter("t") == null ? "" : u.getQueryParameter("t"))
+                    .put("art", u.getQueryParameter("i") == null ? "" : u.getQueryParameter("i"));
+                Runnable go = () -> { if (KyeService.inst != null && KyeService.inst.player != null) KyeService.inst.play(j.toString()); };
+                if (KyeService.inst != null && KyeService.inst.player != null) go.run();
+                else { try { startService(new Intent(this, KyeService.class)); } catch (Exception e) { } web.postDelayed(go, 700); }
+                if (fresh) web.loadUrl(URL);
+            } catch (Exception e) { return false; }
+            return true;
+        }
         if (mode.equals("auto")) mode = "play";
         if (fresh) web.loadUrl(URL);
         playLast();

@@ -434,10 +434,11 @@ $('quick').innerHTML=QUICK.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).
 const IN_APP=/KillYourEarsApp/.test(navigator.userAgent);
 const badHttp=u=>!IN_APP&&/^http:\/\/(\d+\.\d+\.\d+\.\d+|[^/]+:\d+)(\/|$)/i.test(u);
 async function loadCountries(){try{const d=await api('/json/countries?hidebroken=true');const dn=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['pl'],{type:'region'}):null;const nm=c=>{try{return dn&&dn.of(c.iso_3166_1)||c.name}catch(e){return c.name}};const list=d.filter(c=>c.iso_3166_1&&c.stationcount>0).map(c=>[c.iso_3166_1,nm(c),c.stationcount]).sort((a,b)=>a[1].localeCompare(b[1],'pl'));const cur=$('rc').value;$('rc').innerHTML='<option value="">Cały świat ('+list.reduce((t,c)=>t+c[2],0).toLocaleString('pl-PL')+' stacji)</option>'+list.map(([c,n,k])=>`<option value="${esc(c)}">${esc(n)} (${k})</option>`).join('');$('rc').value=cur}catch(e){}}
-const mapSt=s=>({id:s.stationuuid,name:(s.name||'').trim()||'Bez nazwy',url:s.url_resolved||s.url,icon:s.favicon,cc:s.countrycode,country:s.country,tags:(s.tags||'').split(',').filter(Boolean).slice(0,3).join(', '),codec:s.codec,br:s.bitrate,votes:s.votes,hls:s.hls,homepage:s.homepage});
+const pickUrl=s=>{const a=s.url_resolved||s.url,b=s.url;return !IN_APP&&/^http:/.test(a)&&/^https:/.test(b||'')?b:a};
+const mapSt=s=>({id:s.stationuuid,name:(s.name||'').trim()||'Bez nazwy',url:pickUrl(s),icon:s.favicon,cc:s.countrycode,country:s.country,tags:(s.tags||'').split(',').filter(Boolean).slice(0,3).join(', '),codec:s.codec,br:s.bitrate,votes:s.votes,hls:s.hls,homepage:s.homepage});
 async function loadStations(path,label,quiet){
  S.label=label;msg('Szukam: '+label+'…');if(S.tab==='radio')$('lanes').innerHTML='<div class="empty">Ładowanie katalogu stacji…</div>';
- try{const all=(await api(path)).filter(s=>s.url_resolved||s.url).map(mapSt);S.stations=location.protocol==='https:'?all.filter(s=>!badHttp(s.url)):all;const hid=all.length-S.stations.length;S.netErr=false;store.set('lastQ',[path,label]);msg(label+': '+S.stations.length+' stacji'+(hid?' (ukryto '+hid+' nadających tylko po HTTP, przeglądarka ich nie zagra)':''));if(!quiet)setTab('radio');else render()}
+ try{const all=(await api(path)).filter(s=>s.url_resolved||s.url).map(mapSt);S.stations=all;const hid=all.length-S.stations.length;S.netErr=false;store.set('lastQ',[path,label]);msg(label+': '+S.stations.length+' stacji'+(hid?' (ukryto '+hid+' nadających tylko po HTTP, przeglądarka ich nie zagra)':''));if(!quiet)setTab('radio');else render()}
  catch(e){S.stations=[];S.netErr=true;if(!quiet)setTab('radio');else render();msg('Brak połączenia z katalogiem Radio Browser')}
 }
 $('quick').onclick=e=>{const b=e.target.closest('button');if(b)loadStations(QUICK[b.dataset.q][1],QUICK[b.dataset.q][0])};
@@ -461,7 +462,7 @@ async function smartSearch(q,c,t){
  return all}
 $('rf').onsubmit=async e=>{e.preventDefault();const q=$('rq').value.trim(),c=$('rc').value,t=$('rt').value;
  if(q.length>=2){const lbl=[q,c,t].filter(Boolean).join(' · ');try{const all=await smartSearch(q,c,t);if($('rq').value.trim()!==q)return;S.label=lbl;
-   S.stations=location.protocol==='https:'?all.filter(s=>!badHttp(s.url)):all;const hid=all.length-S.stations.length;S.netErr=false;
+   S.stations=all;const hid=all.length-S.stations.length;S.netErr=false;
    msg(lbl+': '+S.stations.length+' stacji'+(hid?' (ukryto '+hid+' nadających tylko po HTTP — w aplikacji na telefon/komputer są widoczne)':''));setTab('radio')}
   catch(err){S.stations=[];S.netErr=true;setTab('radio');msg('Brak połączenia z katalogiem Radio Browser')}return}
  const p=new URLSearchParams({order:'clickcount',reverse:'true',hidebroken:'true',limit:'200'});if(q)p.set('name',q);if(c)p.set('countrycode',c);if(t)p.set('tag',t);
@@ -677,7 +678,7 @@ async function playStation(st){
  if(S.curSt!==st)return;
  if(ok){setMode('play');conn('Połączono','ok');S.listen=Date.now();msg('Słuchasz: '+st.name+(S.el===raP?' (analizator niedostępny dla tej stacji)':''));$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),ICY?3000:15000)}
- else{S.el=null;setMode('stop');conn('Błąd','err');msg(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP. Przeglądarka tego nie puści, ale w aplikacji na telefon i komputer zagra.':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
+ else{S.el=null;setMode('stop');conn('Błąd','err');if(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url))httpHelp(st);msg(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP: zagra w aplikacji':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
  render();renderMine();
 }
 const ICY=window.KyeNative&&KyeNative.icy&&/KyeIcy\//.test(navigator.userAgent);
@@ -1223,6 +1224,15 @@ function driveScreen(){if(document.querySelector('.ov.drv'))return;
   ov._onclose=()=>{driveOn=false;store.set('drive',false);kick()};driveUpd()})}
 setInterval(()=>{if(driveOn&&!document.hidden&&!kyeBg)driveUpd()},1000);$('bDrive').onclick=driveScreen;
 if(/^#jazda/.test(location.hash)||store.get('drive',false))setTimeout(driveScreen,300);
+
+/* ---------- stacje HTTP w przeglądarce: przekaż do aplikacji ---------- */
+function appLink(st){const q='u='+encodeURIComponent(st.url)+'&n='+encodeURIComponent(st.name||'')+'&id='+encodeURIComponent(st.id||'')+'&t='+encodeURIComponent(st.tags||'')+(st.icon&&/^https?:/.test(st.icon)?'&i='+encodeURIComponent(st.icon):'');
+ return 'intent://station?'+q+'#Intent;scheme=killyourears;package=tv.strzyga.killyourears;S.browser_fallback_url='+encodeURIComponent('https://github.com/strzygaTV/kill-your-ears-player/releases/latest')+';end'}
+function httpHelp(st){if(document.querySelector('.ov'))return;const android=/Android/i.test(navigator.userAgent);
+ dialog(`<h3>Ta stacja gra tylko w aplikacji</h3><p class="note">„${esc(st.name)}” nadaje starym protokołem HTTP. Strona w przeglądarce działa przez HTTPS, a przeglądarki (Chrome, Edge, Firefox) nie pozwalają takiej stronie odtwarzać HTTP. Tego nie da się obejść na stronie, ale aplikacja KILL YOUR EARS gra wszystkie stacje.</p>
+ <div class="act" style="flex-wrap:wrap">${android?`<a class="btn on" href="${esc(appLink(st))}" style="display:inline-grid;place-items:center;padding:0 14px;min-height:42px;border-radius:4px;background:var(--ac);color:var(--on);text-decoration:none;font-weight:700">▶ Zagraj w aplikacji</a>`:''}<a class="btn" href="https://github.com/strzygaTV/kill-your-ears-player/releases/latest" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;padding:0 14px;min-height:42px;border-radius:4px;border:1px solid var(--ln);color:var(--tx);text-decoration:none">⬇ Pobierz aplikację (${android?'Android':'Windows'})</a><button data-close>Zamknij</button></div>`)}
+/* zainstalowana wersja przeglądarkowa (PWA) na telefonie: podpowiedz pełną aplikację */
+if(!IN_APP&&/Android/i.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches&&!store.get('pwaHint',false)){store.set('pwaHint',true);setTimeout(()=>dialog(`<h3>To jest wersja z przeglądarki</h3><p class="note">Ta ikona otwiera stronę, a nie pełną aplikację. Strona nie gra stacji HTTP, nie ma playera na ekranie blokady ani w samochodzie. Pełna aplikacja KILL YOUR EARS ma to wszystko i aktualizuje się sama.</p><div class="act" style="flex-wrap:wrap"><a class="btn on" href="intent://open#Intent;scheme=killyourears;package=tv.strzyga.killyourears;S.browser_fallback_url=${encodeURIComponent('https://github.com/strzygaTV/kill-your-ears-player/releases/latest')};end" style="display:inline-grid;place-items:center;padding:0 14px;min-height:42px;border-radius:4px;background:var(--ac);color:var(--on);text-decoration:none;font-weight:700">Otwórz pełną aplikację</a><button data-close>Zostań tutaj</button></div>`),2500)}
 requestAnimationFrame(loop);
 }
 </script>
