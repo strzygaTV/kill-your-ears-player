@@ -29,6 +29,8 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy;
 import androidx.media3.extractor.metadata.icy.IcyInfo;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.LibraryResult;
@@ -69,8 +71,17 @@ public class KyeService extends MediaLibraryService {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true).setUserAgent("KillYourEars/1.0").setConnectTimeoutMs(15000).setReadTimeoutMs(30000);
         player = new ExoPlayer.Builder(this, rf)
-            .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http)))
-            .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(20000, 60000, 2500, 5000).build())
+            // Zrywy sieci (tunel, zmiana nadajnika): pobieranie ponawiane w tle, a muzyka gra dalej z bufora.
+            .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http))
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy() {
+                    @Override public long getRetryDelayMsFor(LoadErrorHandlingPolicy.LoadErrorInfo i) {
+                        long d = super.getRetryDelayMsFor(i);
+                        return d == C.TIME_UNSET ? d : Math.min(3000, 400L * i.errorCount);
+                    }
+                    @Override public int getMinimumLoadableRetryCount(int dataType) { return Integer.MAX_VALUE; }
+                }))
+            // Radio na żywo: start po zebraniu 6 s zapasu (po zacięciu 10 s), żeby krótkie dziury w sieci były niesłyszalne.
+            .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(30000, 90000, 6000, 10000).setPrioritizeTimeOverSizeThresholds(true).build())
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -89,9 +100,9 @@ public class KyeService extends MediaLibraryService {
                 }
             }
             @Override public void onPlayerError(PlaybackException e) {
-                if (isRadio() && retries < 8) {
+                if (isRadio() && retries < 60) {   // w samochodzie sieć potrafi zniknąć na długo: próbuj dalej
                     retries++;
-                    h.postDelayed(() -> { if (player != null) { player.prepare(); player.play(); } }, Math.min(10000, 1500L * retries));
+                    h.postDelayed(() -> { if (player != null) { player.prepare(); player.play(); } }, Math.min(8000, 1000L * retries));
                     send("{\"st\":\"buffering\",\"retry\":" + retries + "}");
                 } else send("{\"st\":\"error\",\"msg\":" + JSONObject.quote(String.valueOf(e.getErrorCodeName())) + "}");
             }

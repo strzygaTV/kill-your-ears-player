@@ -711,9 +711,9 @@ function reconnect(why){const now=Date.now();if(now-rcAt>120000)rcN=0;if(rcN>=4|
 setInterval(()=>{
  if(S.src==='radio'&&S.mode==='play'){const now=Date.now();
   if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
-  if(document.visibilityState==='visible'&&meterLive&&now-S.listen>12000&&now-lastSnd>12000){lastSnd=now;if(reconnect('brak dźwięku'))return}
-  if(NE){if(fa._pl)natStall=0;else if(!natStall)natStall=now;else if(now-natStall>15000){natStall=0;reconnect('zacięcie')}return}}
- if(S.src!=='radio'||S.mode!=='play'||!S.el){wdN=0;wdPos=-1;return}const t=S.el.currentTime;if(t===wdPos&&!S.el.paused){if(++wdN>=4){wdN=0;wdPos=-1;reconnect('zacięcie')}}else{wdN=0;wdPos=t}},2500);
+  if(document.visibilityState==='visible'&&!kyeBg&&meterLive&&now-lastLv<1500&&now-S.listen>15000&&now-lastSnd>15000){lastSnd=now;if(reconnect('brak dźwięku'))return}
+  if(NE){if(fa._pl)natStall=0;else if(!natStall)natStall=now;else if(now-natStall>30000){natStall=0;reconnect('zacięcie')}return}}
+ if(S.src!=='radio'||S.mode!=='play'||!S.el){wdN=0;wdPos=-1;return}const t=S.el.currentTime;if(t===wdPos&&!S.el.paused){if(++wdN>=6){wdN=0;wdPos=-1;reconnect('zacięcie')}}else{wdN=0;wdPos=t}},2500);
 fa.onerror=()=>{if(S.src==='file'&&S.cur&&S.mode==='play'){msg('Błąd pliku, przechodzę dalej');next(true)}};
 fa.onended=()=>{if(C.rep===2){fa.currentTime=0;fa.play()}else next(true)};
 function order(){return S.tab==='files'?visible():S.files}
@@ -913,11 +913,11 @@ function frame(){
 /* ---------- meter panel ---------- */
 const VZ={L:{rms:-90,pk:-90,bar:-90,hold:-90,ht:0,clip:0,ang:0,vel:0},R:{rms:-90,pk:-90,bar:-90,hold:-90,ht:0,clip:0,ang:0,vel:0},sp:new Float32Array(32),sph:new Float32Array(32),last:performance.now()};
 const vtb=new Float32Array(2048),vfb=new Uint8Array(1024);
-let natLv=null,meterLive=false,lastSnd=0,natStall=0;
+let natLv=null,meterLive=false,lastSnd=0,natStall=0,lastLv=0;
 function levels(dt){
  natLv=null;if(NE&&S.mode==='play'){try{natLv=KyeNative.nlevels().split(',').map(Number)}catch(e){}}
  const on=playingGraph();
- meterLive=!!natLv||on;
+ meterLive=!!natLv||on;lastLv=Date.now();
  [['L',anL],['R',anR]].forEach(([k,an],ki)=>{const s=VZ[k];let rms=-90,pk=-90;if(natLv){pk=natLv[ki*2];rms=natLv[ki*2+1];an=null}
   if(on&&an){an.getFloatTimeDomainData(vtb.subarray(0,an.fftSize));let q=0,m=0;for(let i=0;i<an.fftSize;i++){const v=vtb[i];q+=v*v;const a=Math.abs(v);if(a>m)m=a}rms=20*Math.log10(Math.sqrt(q/an.fftSize)+1e-9);pk=20*Math.log10(m+1e-9)}
   if(pk>-70)lastSnd=Date.now();
@@ -1226,7 +1226,7 @@ function driveScreen(){if(document.querySelector('.ov.drv'))return;
   const step=k=>{if(S.src==='radio'&&S.mine.length&&(!S.curSt||isMine(S.curSt.id))){const i=S.mine.findIndex(m=>S.curSt&&m.id===S.curSt.id);playStation(S.mine[(i+k+S.mine.length)%S.mine.length])}else k>0?next(false):prev()};
   d.querySelector('#dvP').onclick=toggle;d.querySelector('#dvNx').onclick=()=>step(1);d.querySelector('#dvPr').onclick=()=>step(-1);
   d.querySelectorAll('[data-dvi]').forEach(b=>b.onclick=()=>{const st=S.mine[+b.dataset.dvi];if(st){setTab('radio');playItem(st)}});
-  ov._onclose=()=>{driveOn=false;store.set('drive',false);kick()};driveUpd()})}
+  ov._onclose=()=>{driveOn=false;lastSnd=Date.now();store.set('drive',false);kick()};driveUpd()})}
 setInterval(()=>{if(driveOn&&!document.hidden&&!kyeBg)driveUpd()},1000);$('bDrive').onclick=driveScreen;
 if(/^#jazda/.test(location.hash)||store.get('drive',false))setTimeout(driveScreen,300);
 
