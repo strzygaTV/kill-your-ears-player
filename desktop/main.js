@@ -87,12 +87,14 @@ function kyeProto() {
       const h = { 'User-Agent': 'KillYourEars/1.0' };
       if (icy) h['Icy-MetaData'] = '1';
       const rg = req.headers.get('range'); if (rg && !icy) h['Range'] = rg;
-      const r = await net.fetch(u, { headers: h, redirect: 'follow', bypassCustomProtocolHandlers: true });
+      let r, icyOn = icy;
+      try { r = await net.fetch(u, { headers: h, redirect: 'follow', bypassCustomProtocolHandlers: true }); if (icy && !r.ok) throw new Error('st ' + r.status); }
+      catch (e) { if (!icy) throw e; delete h['Icy-MetaData']; icyOn = false; r = await net.fetch(u, { headers: h, redirect: 'follow', bypassCustomProtocolHandlers: true }); }
       const out = new Headers({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
       for (const k of ['content-type', 'icy-name', 'icy-br', 'icy-genre']) { const v = r.headers.get(k); if (v) out.set(k, v); }
       if (!icy) for (const k of ['content-length', 'content-range', 'accept-ranges']) { const v = r.headers.get(k); if (v) out.set(k, v); }
       const mi = parseInt(r.headers.get('icy-metaint') || '0', 10);
-      const body = icy && mi > 0 && r.body ? icyDemux(r.body, mi, u) : r.body;
+      const body = icyOn && mi > 0 && r.body ? icyDemux(r.body, mi, u) : r.body;
       return new Response(body, { status: r.status === 206 && icy ? 200 : r.status, headers: out });
     } catch (e) { return new Response('err', { status: 502 }); }
   });

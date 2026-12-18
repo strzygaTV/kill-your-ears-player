@@ -753,10 +753,15 @@ async function playStation(st){
  if(NE){S.el=null;fa._loaded=true;fa._pl=false;KyeNative.nplay(JSON.stringify({kind:'radio',id:'s:'+st.id,uri:sUrl,title:st.name,sub:[st.tags,st.country].filter(Boolean).join(' · '),art:st.icon&&/^https?:/.test(st.icon)?st.icon:''}));
   S.listen=Date.now();msg('Łączę: '+st.name);$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);if(!/^https?:\/\/kye/.test(st.url)){pollMeta(st);metaT=setInterval(()=>pollMeta(st),15000)}return}
- const u=streamUrl(sUrl);
- let ok=false;
- if(ctx){try{S.el=raC;raC.src=u;await raC.play();ok=true}catch(e){raC.removeAttribute('src');raC.load()}}
- if(!ok&&S.curSt===st){try{S.el=raP;raP.src=u;await raP.play();ok=true}catch(e){}}
+ // kilka dróg do tej samej stacji: z tytułami (ICY), bez nich, wprost, adres oryginalny
+ const cand=[streamUrl(sUrl)];const add=x=>{if(x&&!cand.includes(x))cand.push(x)};
+ if(KICY){add('kyes://s/?u='+encodeURIComponent(sUrl));if(/^https:/.test(sUrl))add(sUrl);if(st.url!==sUrl){add('kyes://s/?u='+encodeURIComponent(st.url));if(/^https:/.test(st.url))add(st.url)}}
+ else if(st.url!==sUrl)add(streamUrl(st.url));
+ let ok=false;const pl=(el,u)=>{el.src=u;return cand.length>1?Promise.race([el.play(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),12000))]):el.play()};
+ for(const u of cand){if(S.curSt!==st)return;
+  if(ctx){try{S.el=raC;await pl(raC,u);ok=true}catch(e){raC.removeAttribute('src');raC.load()}}
+  if(!ok&&S.curSt===st){try{S.el=raP;await pl(raP,u);ok=true}catch(e){raP.removeAttribute('src');raP.load()}}
+  if(ok)break}
  if(S.curSt!==st)return;
  if(ok){setMode('play');conn('Połączono','ok');S.listen=Date.now();msg('Słuchasz: '+st.name+(S.el===raP?' (analizator niedostępny dla tej stacji)':''));$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),ICY||KICY?3000:15000)}
