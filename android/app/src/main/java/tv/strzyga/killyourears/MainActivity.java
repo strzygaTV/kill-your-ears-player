@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setAllowFileAccess(true);
-        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1 KyeEngine/1 KyeUpd/1");
+        s.setUserAgentString(s.getUserAgentString() + " KillYourEarsApp/android KyeProxy/1 KyeLib/1 KyeMedia/1 KyeIcy/1 KyeEngine/1 KyeUpd/1" + (isTv() ? " KyeTV/1" : ""));
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -439,6 +439,15 @@ public class MainActivity extends Activity {
             // Gdy muzyka gra w usłudze, strona w tle nie potrzebuje żadnych zegarów (zdarzenia z usługi i tak dochodzą).
             if (!isInPictureInPictureMode()) web.pauseTimers();
         }
+    }
+
+    /* Telewizor (Google TV, Android TV, Mi Box): strona włącza wtedy sterowanie pilotem. */
+    private boolean isTv() {
+        try {
+            android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+            if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return true;
+            return getPackageManager().hasSystemFeature("android.software.leanback");
+        } catch (Exception e) { return false; }
     }
 
     @Override

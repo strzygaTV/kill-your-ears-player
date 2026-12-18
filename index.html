@@ -305,6 +305,10 @@ html[data-v=now] #secNow #bEq{justify-self:start;min-width:220px}
 }
 @media(orientation:landscape) and (max-height:520px){.vnav{height:50px}.vnav button{height:44px;flex-direction:row;gap:6px;font-size:12px}.tr{bottom:calc(var(--trb,6px) + 54px)!important}}
 html.pip .vnav{display:none!important}html.pip #vzWrap{display:flex!important}html.pip .body{display:flex;flex:1}html.pip .views>.main{display:none!important}
+html.tv *:focus{outline:3px solid #5fb0ff!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(95,176,255,.35)!important}
+html.tv .row:focus,html.tv .st:focus{background:rgba(95,176,255,.22)!important}
+html.tv,html.tv *{cursor:none!important}html.tv .rzh{display:none!important}
+html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important}
 </style>
 </head>
 <body>
@@ -1343,6 +1347,37 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1),v=Object.keys(
 C.favList=true;
 {const h=location.hash.slice(1),hv=Object.keys(VH).find(k=>VH[k]===h);setView(hv||store.get('view','radio'))}
 requestAnimationFrame(loop);
+
+/* ---------- Telewizor (Google TV / Android TV): pilot = strzałki + OK ---------- */
+const TV=/KyeTV\//.test(navigator.userAgent)||/[?&#]tv=1\b/.test(location.href);
+if(TV){
+ document.documentElement.classList.add('tv');
+ const SEL='button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"]),.row,.st,.kn';
+ const box=el=>{if(el.disabled||el.closest('[hidden],.hide'))return null;const r=el.getBoundingClientRect();if(r.width<4||r.height<4)return null;const cs=getComputedStyle(el);if(cs.visibility==='hidden'||+cs.opacity===0)return null;return r};
+ const scope=()=>{const o=[...document.querySelectorAll('.ov')].pop();return o||document};
+ const cands=()=>[...scope().querySelectorAll(SEL)].map(el=>[el,box(el)]).filter(x=>x[1]);
+ const foc=el=>{if(!el.matches('button,a[href],input,select,textarea,[tabindex]'))el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'})};
+ const first=()=>{const c=cands();const pick=c.find(([el])=>el.closest('.ov')&&!el.matches('.ov .x,.ov [aria-label=Zamknij]'))||c.find(([el])=>el.matches('.vnav button.on,.vnav button[aria-current]'))||c.find(([el])=>el.closest('.vnav'))||c[0];if(pick)foc(pick[0])};
+ function move(dir){
+  const a=document.activeElement,c=cands(),ab=a&&a!==document.body&&c.find(x=>x[0]===a);if(!ab){tvRestore();return}
+  const r=ab[1],cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bv=1e9;
+  for(const[el,b]of c){if(el===a||a.contains(el)&&dir[1]!==0)continue;const x=b.left+b.width/2,y=b.top+b.height/2;
+   let p,o,ov;if(dir[0]){p=(x-cx)*dir[0];if(dir[0]>0?b.left<r.right-2&&x<=cx+2:b.right>r.left+2&&x>=cx-2)continue;o=Math.abs(y-cy);ov=Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top)}
+   else{p=(y-cy)*dir[1];if(dir[1]>0?b.top<r.bottom-2&&y<=cy+2:b.bottom>r.top+2&&y>=cy-2)continue;o=Math.abs(x-cx);ov=Math.min(b.right,r.right)-Math.max(b.left,r.left)}
+   if(p<=0)continue;const v=p+o*(ov>0?.3:2.5);if(v<bv){bv=v;best=el}}
+  if(best)foc(best);else if(dir[1]){const sc=a.closest('.views,.lanes,.dlg,#lanes')||document.scrollingElement;sc.scrollBy({top:dir[1]*120})}}
+ document.addEventListener('keydown',e=>{kick();
+  const k=e.key,t=e.target,txt=t.matches&&t.matches('input:not([type=range]),textarea');
+  if(k==='MediaPlayPause'){e.preventDefault();toggle();return}if(k==='MediaTrackNext'){e.preventDefault();next(false);return}if(k==='MediaTrackPrevious'){e.preventDefault();prev();return}
+  const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k];
+  if(D){if(txt&&D[0])return;if(txt&&t.closest('.ov')&&t.onkeydown)return;if((t.type==='range'||t.closest&&t.closest('.kn'))&&D[0])return;if(t.tagName==='SELECT'&&D[1]&&false)return;
+   e.preventDefault();e.stopPropagation();move(D);return}
+  if((k==='Enter'||k===' ')&&!txt&&t!==document.body&&!t.matches('button,a[href],input,select,textarea')){e.preventDefault();if(!t.matches('.row'))e.stopPropagation();t.click();return}
+ },true);
+ let lastSel='';function tvRestore(){let el=null;try{el=lastSel&&scope().querySelector(lastSel)}catch(e){}if(el&&box(el))foc(el);else first()}document.addEventListener('focusin',e=>{const t=e.target;const at=['data-id','data-i','data-ft','data-v','data-act','data-fav','data-favt','id'].find(x=>t.getAttribute&&t.getAttribute(x));lastSel=at?(at==='id'?'#'+CSS.escape(t.id):t.tagName.toLowerCase()+'['+at+'="'+CSS.escape(t.getAttribute(at))+'"]'):''},true);
+ new MutationObserver(()=>{const a=document.activeElement;if(!a||a===document.body||!a.isConnected||!box(a))setTimeout(()=>{const b=document.activeElement;if(b&&b!==document.body&&box(b))return;tvRestore()},60)}).observe(document.body,{childList:true,subtree:true});
+ setTimeout(first,300);
+}
 }
 </script>
 </body>
