@@ -757,15 +757,15 @@ async function playStation(st){
  const cand=[streamUrl(sUrl)];const add=x=>{if(x&&!cand.includes(x))cand.push(x)};
  if(KICY){add('kyes://s/?u='+encodeURIComponent(sUrl));if(/^https:/.test(sUrl))add(sUrl);if(st.url!==sUrl){add('kyes://s/?u='+encodeURIComponent(st.url));if(/^https:/.test(st.url))add(st.url)}}
  else if(st.url!==sUrl)add(streamUrl(st.url));
- let ok=false;const pl=(el,u)=>{el.src=u;return cand.length>1?Promise.race([el.play(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),12000))]):el.play()};
+ let ok=false,errs=[];const pl=(el,u)=>{el.src=u;return cand.length>1?Promise.race([el.play(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),12000))]):el.play()};
  for(const u of cand){if(S.curSt!==st)return;
-  if(ctx){try{S.el=raC;await pl(raC,u);ok=true}catch(e){raC.removeAttribute('src');raC.load()}}
-  if(!ok&&S.curSt===st){try{S.el=raP;await pl(raP,u);ok=true}catch(e){raP.removeAttribute('src');raP.load()}}
+  if(ctx){try{S.el=raC;await pl(raC,u);ok=true}catch(e){errs.push((raC.error&&raC.error.code)||e.name.slice(0,3));raC.removeAttribute('src');raC.load()}}
+  if(!ok&&S.curSt===st){try{S.el=raP;await pl(raP,u);ok=true}catch(e){errs.push((raP.error&&raP.error.code)||e.name.slice(0,3));raP.removeAttribute('src');raP.load()}}
   if(ok)break}
  if(S.curSt!==st)return;
  if(ok){setMode('play');conn('Połączono','ok');S.listen=Date.now();msg('Słuchasz: '+st.name+(S.el===raP?' (analizator niedostępny dla tej stacji)':''));$('riM').textContent='Na żywo · '+(st.homepage||st.url);
   if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),ICY||KICY?3000:15000)}
- else{S.el=null;setMode('stop');conn('Błąd','err');if(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url))httpHelp(st);msg(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP: zagra w aplikacji':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
+ else{S.el=null;setMode('stop');conn('Błąd','err');if(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url))httpHelp(st);msg(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP: zagra w aplikacji':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':'')+(typeof errs!=='undefined'&&errs.length?' ['+errs.join(',')+']':''))}
  render();renderMine();
 }
 const ICY=window.KyeNative&&KyeNative.icy&&/KyeIcy\//.test(navigator.userAgent);
