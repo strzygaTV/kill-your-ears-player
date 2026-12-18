@@ -55,17 +55,45 @@ async function poll() {
     }
   } catch (e) { }
 }
+// Tytuły utworów (ICY / RDS): prosimy serwer o metadane, wycinamy je ze strumienia i podajemy stronie pod kyes://meta/?u=
+const icyTitles = new Map();
+function icyDemux(body, metaint, key) {
+  const rd = body.getReader(); let left = metaint, mlen = -1, mbuf = null, mpos = 0;
+  return new ReadableStream({
+    async pull(ctl) {
+     for (;;) {   // czytaj dalej, aż będzie co oddać (sam kawałek metadanych nie może zatrzymać strumienia)
+      const { done, value } = await rd.read();
+      if (done) { ctl.close(); return; }
+      const out = []; let i = 0;
+      while (i < value.length) {
+        if (mlen < 0 && left > 0) { const n = Math.min(left, value.length - i); out.push(value.subarray(i, i + n)); i += n; left -= n; }
+        else if (mlen < 0) { mlen = value[i++] * 16; mbuf = Buffer.alloc(mlen); mpos = 0; if (mlen === 0) { mlen = -1; left = metaint; } }
+        else { const n = Math.min(mlen - mpos, value.length - i); value.subarray(i, i + n).forEach((v, k) => { mbuf[mpos + k] = v; }); mpos += n; i += n;
+          if (mpos >= mlen) { const t = (mbuf.toString('utf8').match(/StreamTitle='([^;]*)';/) || [])[1]; if (t !== undefined && t.trim()) icyTitles.set(key, t.trim()); mlen = -1; left = metaint; } }
+      }
+      if (out.length) { ctl.enqueue(Buffer.concat(out)); return; }
+     }
+    },
+    cancel() { try { rd.cancel(); } catch (e) { } }
+  });
+}
 function kyeProto() {
   protocol.handle('kyes', async req => {
     try {
-      const u = new URL(req.url).searchParams.get('u') || '';
+      const q = new URL(req.url), u = q.searchParams.get('u') || '';
+      if (q.hostname === 'meta') return new Response(JSON.stringify({ t: icyTitles.get(u) || '' }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
       if (!/^https?:\/\//i.test(u)) return new Response('bad', { status: 400 });
+      const icy = q.searchParams.get('icy') === '1';
       const h = { 'User-Agent': 'KillYourEars/1.0' };
-      const rg = req.headers.get('range'); if (rg) h['Range'] = rg;
+      if (icy) h['Icy-MetaData'] = '1';
+      const rg = req.headers.get('range'); if (rg && !icy) h['Range'] = rg;
       const r = await net.fetch(u, { headers: h, redirect: 'follow', bypassCustomProtocolHandlers: true });
       const out = new Headers({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
-      for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'icy-name', 'icy-br', 'icy-genre']) { const v = r.headers.get(k); if (v) out.set(k, v); }
-      return new Response(r.body, { status: r.status, headers: out });
+      for (const k of ['content-type', 'icy-name', 'icy-br', 'icy-genre']) { const v = r.headers.get(k); if (v) out.set(k, v); }
+      if (!icy) for (const k of ['content-length', 'content-range', 'accept-ranges']) { const v = r.headers.get(k); if (v) out.set(k, v); }
+      const mi = parseInt(r.headers.get('icy-metaint') || '0', 10);
+      const body = icy && mi > 0 && r.body ? icyDemux(r.body, mi, u) : r.body;
+      return new Response(body, { status: r.status === 206 && icy ? 200 : r.status, headers: out });
     } catch (e) { return new Response('err', { status: 502 }); }
   });
 }
@@ -85,7 +113,7 @@ function create() {
     h['Access-Control-Allow-Origin'] = ['*'];
     cb({ responseHeaders: h });
   });
-  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeIcy2/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });

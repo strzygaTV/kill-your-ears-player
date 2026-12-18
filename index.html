@@ -723,7 +723,8 @@ async function playFile(it){
 }
 const KPROXY=/KyeProxy\//.test(navigator.userAgent);
 const KHTTP=/KyeHttp\//.test(navigator.userAgent);
-const streamUrl=u=>KPROXY?'https://kye.proxy/s?u='+encodeURIComponent(u):KHTTP&&/^http:/.test(u)?'kyes://s/?u='+encodeURIComponent(u):!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
+const KICY=/KyeIcy2\//.test(navigator.userAgent);
+const streamUrl=u=>KPROXY?'https://kye.proxy/s?u='+encodeURIComponent(u):KICY?'kyes://s/?icy=1&u='+encodeURIComponent(u):KHTTP&&/^http:/.test(u)?'kyes://s/?u='+encodeURIComponent(u):!IN_APP&&location.protocol==='https:'&&/^http:/.test(u)?u.replace(/^http:/,'https:'):u;
 let metaT=0;
 /* linki do list odtwarzania (.pls, .m3u, .asx, .xspf) z innych programów: wyciągnij z nich adres strumienia */
 const plCache={};
@@ -740,7 +741,7 @@ async function playStation(st){
  if(!st)return;initCtx();ctx&&ctx.state==='suspended'&&ctx.resume();
  halt();S.src='radio';S.curSt=st;S.cur=null;S.meta='';S.el=null;setMode('load');conn('Łączenie…','wait');
  $('fmt').textContent=[(st.codec||'Strumień').toUpperCase(),st.br?st.br+' kb/s':''].filter(Boolean).join(', ');
- info(st.name,[st.tags,st.country].filter(Boolean).join(' · '),'Łączenie ze stacją…',st.icon&&/^https?:/.test(st.icon)?st.icon:null);
+ info(st.name,[st.tags,st.country].filter(Boolean).join(' · '),'Łączenie ze stacją…',null);stationArt(st);
  render();renderMine();
  const sUrl=fixRoot(await resolvePl(st.url));if(S.curSt!==st)return;
  if(NE){S.el=null;fa._loaded=true;fa._pl=false;KyeNative.nplay(JSON.stringify({kind:'radio',id:'s:'+st.id,uri:sUrl,title:st.name,sub:[st.tags,st.country].filter(Boolean).join(' · '),art:st.icon&&/^https?:/.test(st.icon)?st.icon:''}));
@@ -752,15 +753,33 @@ async function playStation(st){
  if(!ok&&S.curSt===st){try{S.el=raP;raP.src=u;await raP.play();ok=true}catch(e){}}
  if(S.curSt!==st)return;
  if(ok){setMode('play');conn('Połączono','ok');S.listen=Date.now();msg('Słuchasz: '+st.name+(S.el===raP?' (analizator niedostępny dla tej stacji)':''));$('riM').textContent='Na żywo · '+(st.homepage||st.url);
-  if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),ICY?3000:15000)}
+  if(st.id&&!st.custom)api('/json/url/'+encodeURIComponent(st.id)).catch(()=>{});store.set('lastSt',st);clearInterval(metaT);pollMeta(st);metaT=setInterval(()=>pollMeta(st),ICY||KICY?3000:15000)}
  else{S.el=null;setMode('stop');conn('Błąd','err');if(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url))httpHelp(st);msg(!IN_APP&&location.protocol==='https:'&&/^http:/.test(st.url)?'Ta stacja nadaje tylko po HTTP: zagra w aplikacji':'Stacja nie odpowiada albo format nie jest obsługiwany'+(st.hls?' (HLS)':''))}
  render();renderMine();
 }
 const ICY=window.KyeNative&&KyeNative.icy&&/KyeIcy\//.test(navigator.userAgent);
-function setMeta(t){t=String(t||'').trim();if(!t||t===S.meta||/^-?$/.test(t))return;S.meta=t;$('npS').textContent='♪ '+t;$('riA').textContent='♪ '+t;rdsUpd(true)}
+function setMeta(t){t=String(t||'').trim();if(!t||t===S.meta||/^-?$/.test(t))return;S.meta=t;$('npS').textContent='♪ '+t;$('riA').textContent='♪ '+t;rdsUpd(true);songCover(t)}
+/* okładka utworu granego w radiu: "Wykonawca - Tytuł" → MusicBrainz / Cover Art Archive; bez okładki zostaje logo stacji */
+function songCover(t){if(S.src!=='radio'||!S.curSt)return;const st=S.curSt;const m=t.replace(/\s*[\[(][^\])]*[\])]\s*$/,'').match(/^(.{1,80}?)\s+[-–—]\s+(.{1,120})$/);
+ if(!m){stationArt(st);return}const f={artist:m[1].trim(),title:m[2].trim(),onCover:u=>{if(S.curSt===st&&S.meta===t)u?showArt(u):stationArt(st)}};const k=ckey(f);
+ if(k in covers){covers[k]?showArt(covers[k]):stationArt(st);return}if(!cq.some(x=>ckey(x)===k)){cq.unshift(f);pumpCovers()}}
+function showArt(u){natArt(u);const c=$('cover');const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=u}
+/* logo stacji: z katalogu → ikona strony stacji → kafelek z inicjałami (zawsze coś jest) */
+const logoOk={};
+function tileArt(name){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let h=0;for(const ch of name)h=(h*31+ch.charCodeAt(0))>>>0;
+ const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,`hsl(${h%360},55%,38%)`);gr.addColorStop(1,`hsl(${(h+40)%360},60%,18%)`);g.fillStyle=gr;g.fillRect(0,0,256,256);
+ const ini=name.replace(/^(radio|the)\s+/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'♪';
+ g.fillStyle='#fff';g.font='800 104px "Segoe UI",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ini,128,122);g.font='700 20px "Segoe UI",system-ui,sans-serif';g.globalAlpha=.7;g.fillText('RADIO',128,206);return c.toDataURL('image/png')}
+function loadImg(u){return new Promise(r=>{if(!u)return r(false);const i=new Image();i.onload=()=>r(i.naturalWidth>=16);i.onerror=()=>r(false);i.src=u;setTimeout(()=>r(false),6000)})}
+async function stationLogo(st){if(!st)return null;if(logoOk[st.id])return logoOk[st.id];
+ const c=[];if(st.icon&&/^https?:/.test(st.icon))c.push(st.icon.replace(/^http:/,'https:'),st.icon);
+ try{const h=new URL(st.homepage||st.url).hostname;if(h&&!/^\d+\.\d+\.\d+\.\d+$/.test(h))c.push('https://icons.duckduckgo.com/ip3/'+h+'.ico')}catch(e){}
+ for(const u of c)if(await loadImg(u))return logoOk[st.id]=u;return logoOk[st.id]=tileArt(st.name||'Radio')}
+async function stationArt(st){const u=await stationLogo(st);if(u&&S.curSt===st&&S.src==='radio')showArt(u)}
 async function pollMeta(st){
  if(S.src!=='radio'||S.curSt!==st||S.mode==='stop'){clearInterval(metaT);return}
  if(ICY){try{setMeta(KyeNative.icy())}catch(e){}return}
+ if(KICY){try{const j=await (await fetch('kyes://meta/?u='+encodeURIComponent(S.el&&S.el.src?decodeURIComponent((S.el.src.split('u=')[1]||'')):st.url))).json();if(j.t&&S.curSt===st){setMeta(j.t);return}}catch(e){}}
  try{const u=new URL(st.url);const r=await fetch(u.origin+'/status-json.xsl');const j=await r.json();let src=j.icestats&&j.icestats.source;if(!src)return;src=[].concat(src);
   const s=src.find(x=>x.listenurl&&x.listenurl.endsWith(u.pathname))||src[0];const t=s&&(s.title||s.yp_currently_playing);
   if(t&&S.curSt===st)setMeta(t)}catch(e){}
@@ -1196,7 +1215,8 @@ async function pumpCovers(){if(cBusy||!cq.length)return;cBusy=true;const f=cq.sh
   let found='';for(const r of top.slice(0,3)){const cands=[r['release-group']&&'https://coverartarchive.org/release-group/'+r['release-group'].id+'/front-250','https://coverartarchive.org/release/'+r.id+'/front-250'].filter(Boolean);
    for(const u of cands){if(await new Promise(res=>{const i=new Image();i.onload=()=>res(true);i.onerror=()=>res(false);i.src=u})){found=u;break}}if(found)break}
   covers[k]=found;store.set('covers',covers);
-  for(const x of S.files)if(ckey(x)===k&&found){x.cover=found;if(S.cur===x.id&&S.src==='file')showCover(x)}}
+  for(const x of S.files)if(ckey(x)===k&&found){x.cover=found;if(S.cur===x.id&&S.src==='file')showCover(x)}
+  if(f.onCover)f.onCover(found)}
  catch(e){}
  setTimeout(()=>{cBusy=false;pumpCovers()},1100)}
 function showCover(it){natArt(it.pic||it.cover);const c=$('cover');const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=it.pic||it.cover}
