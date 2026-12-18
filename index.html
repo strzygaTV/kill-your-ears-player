@@ -520,6 +520,8 @@ async function smartSearch(q,c,t){
  const qn=norm(q),words=qn.split(' ').filter(w=>w&&!STOPW.has(w)),base={order:'clickcount',reverse:'true',hidebroken:'true'};if(c)base.countrycode=c;if(t)base.tag=t;
  const mk=o=>'/json/stations/search?'+new URLSearchParams(Object.assign({},base,o));
  const paths=[mk({name:q,limit:'200'})];
+ // każda kolejność słów („radio classic metal” znajdzie „Classic Metal Radio”)
+ {const pm=x=>x.length<2?[x]:x.flatMap((w,i)=>pm([...x.slice(0,i),...x.slice(i+1)]).map(r=>[w,...r]));const ph=new Set([qn]);for(const r of pm(words.slice(0,3)))ph.add(r.join(' '));if(words.length>1)for(let i=0;i<words.length-1&&i<3;i++){ph.add(words[i]+' '+words[i+1]);ph.add(words[i+1]+' '+words[i])}ph.delete(qn);for(const x of ph)if(x.length>=3)paths.push(mk({name:x,limit:'100'}))}
  for(const w of words.slice(0,4)){paths.push(mk({name:w,limit:'250'}));if(!t)paths.push(mk({tag:w,limit:'150'}))}
  if(words.length>1&&!t)paths.push(mk({tag:words.join(' '),limit:'150'}));
  S.label=q;msg('Szukam: '+q+'…');if(S.tab==='radio')$('lanes').innerHTML='<div class="empty">Szukam stacji…</div>';
