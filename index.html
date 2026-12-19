@@ -704,22 +704,19 @@ async function lyrUpd(){const q=lyrNow();wkiUpd(q&&q.a);if(!q){lyrKey='';lyrShow
 /* ---------- Informacje o wykonawcy (Wikipedia: najpierw polska, potem angielska) ---------- */
 var wkiKey='';
 const WKM=/zespół|grupa|formacj|muzyk|piosenkar|wokalist|raper|kompozytor|gitarzyst|perkusist|DJ|producent muzyczny|band|singer|musician|rapper|songwriter|group|duo|composer|guitarist|record producer/i;
-async function wkiFind(lang,name){
- const nn=norm(name),q=lang==='pl'?name+' zespół OR muzyk OR piosenkarz OR piosenkarka OR raper':name+' band OR musician OR singer OR rapper';
- const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=5&format=json&origin=*`);if(!r.ok)return null;
- const l=((await r.json()).query||{}).search||[];
- for(const x of l){const tn=norm(x.title.replace(/\s*\([^)]*\)\s*$/,''));if(!(tn===nn||tn.includes(nn)&&nn.length>3||nn.includes(tn)&&tn.length>3))continue;
-  const sm=await (await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(x.title.replace(/ /g,'_'))}`)).json();
-  if(sm.type==='standard'&&WKM.test((sm.description||'')+' '+(sm.extract||'').slice(0,300)))return{t:sm.title,d:sm.description||'',x:sm.extract||'',i:sm.thumbnail&&sm.thumbnail.source||'',u:sm.content_urls&&sm.content_urls.desktop&&sm.content_urls.desktop.page||''}}
+async function wkiFind(name){
+ for(const [l,t] of [['pl',name+' (zespół muzyczny)'],['pl',name],['pl',name+' (muzyk)'],['pl',name+' (piosenkarz)'],['pl',name+' (piosenkarka)'],['en',name+' (band)'],['en',name],['en',name+' (musician)'],['en',name+' (singer)'],['en',name+' (rapper)']]){
+  try{const r=await fetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g,'_'))}?redirect=true`);if(!r.ok)continue;const sm=await r.json();
+   if(sm.type==='standard'&&WKM.test((sm.description||'')+' '+(sm.extract||'').slice(0,250)))return{t:sm.title.replace(/\s*\((?:zespół muzyczny|muzyk|piosenkar\w*|band|musician|singer|rapper)\)$/,''),d:sm.description||'',x:sm.extract||'',i:sm.thumbnail&&sm.thumbnail.source||'',u:sm.content_urls&&sm.content_urls.desktop&&sm.content_urls.desktop.page||''}}catch(e){}}
  return null}
 function wkiShow(o){const box=$('wki'),b=$('wkiB');if(!o){box.classList.add('hide');b.innerHTML='';return}box.classList.remove('hide');
  const x=o.x.length>700?o.x.slice(0,700).replace(/\s+\S*$/,'')+'…':o.x;
  b.innerHTML=`${o.i&&/^https:/.test(o.i)?`<img src="${esc(o.i)}" alt="" loading="lazy">`:''}<b>${esc(o.t)}</b>${o.d?`<i>${esc(o.d)}</i>`:''}<p>${esc(x)}</p>${/^https:\/\/\w+\.wikipedia\.org\//.test(o.u)?`<a href="${esc(o.u)}" target="_blank" rel="noopener">Więcej w Wikipedii ↗</a>`:''}`}
 async function wkiUpd(a){if(!a){wkiKey='';wkiShow(null);return}
  const name=lyrClean(a).split(/\s+(?:feat\.?|ft\.|&|x|vs\.?)\s+|\s*[,/;]\s*/i)[0].trim(),k=norm(name);if(!k||k===wkiKey)return;wkiKey=k;
- const cache=store.get('wkiC',{});if(k in cache){wkiShow(cache[k]);return}wkiShow(null);let o=null;
- try{o=await wkiFind('pl',name)||await wkiFind('en',name)}catch(e){return}
- if(wkiKey!==k)return;const ks=Object.keys(cache);if(ks.length>80)delete cache[ks[0]];cache[k]=o||0;store.set('wkiC',cache);wkiShow(o)}
+ const cache=store.get('wkiC2',{});if(k in cache){wkiShow(cache[k]);return}wkiShow(null);let o=null;
+ try{o=await wkiFind(name)}catch(e){return}
+ if(wkiKey!==k)return;const ks=Object.keys(cache);if(ks.length>80)delete cache[ks[0]];cache[k]=o||0;store.set('wkiC2',cache);wkiShow(o)}
 /* ---------- Eksplorator muzyki: foldery i pliki jak w eksploratorze, zaznaczanie, kolejka ---------- */
 var KFS=/KyeFs\//.test(navigator.userAgent);
 var EX={mode:'browse',path:store.get('exDir',''),sel:new Map(),list:null,places:[],pool:null,loading:false,vd:[],vf:[]};
