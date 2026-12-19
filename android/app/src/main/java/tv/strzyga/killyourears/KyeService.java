@@ -120,6 +120,54 @@ public class KyeService extends MediaLibraryService {
     private final Runnable tick = new Runnable() { @Override public void run() { if (!MainActivity.fg) return; if (player != null && player.isPlaying()) emit(); if (h != null) h.postDelayed(this, 1000); } };
     void startTick() { if (h == null) return; h.removeCallbacks(tick); h.postDelayed(tick, 1000); }
 
+    /* Przyciski widgetu, gdy usługa nie działała: Widgets uruchamia ją z akcją kye.w.* */
+    @Override public int onStartCommand(@Nullable Intent i, int flags, int startId) {
+        if (i != null && i.getAction() != null && i.getAction().startsWith("kye.w.")) { final String a = i.getAction(); final int n = i.getIntExtra("n", 0); h.post(() -> widgetCmd(a, n)); }
+        return super.onStartCommand(i, flags, startId);
+    }
+
+    void widgetCmd(String a, int n) {
+        if (player == null) return;
+        try {
+            MediaItem m = player.getCurrentMediaItem();
+            if (a.equals(Widgets.A_TOGGLE)) {
+                if (m == null) { playLast(); return; }
+                if (player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_IDLE) player.pause();
+                else { if (player.getPlaybackState() == Player.STATE_IDLE || player.getPlaybackState() == Player.STATE_ENDED) player.prepare(); player.play(); }
+            } else if (a.equals(Widgets.A_NEXT) || a.equals(Widgets.A_PREV)) {
+                boolean nx = a.equals(Widgets.A_NEXT);
+                MainActivity ac = act;
+                if (m != null && !isRadio() && ac != null && ac.web != null) { ac.web.evaluateJavascript("window.__kyeCmd&&__kyeCmd('" + (nx ? "next" : "prev") + "')", null); return; }
+                stepStation(nx ? 1 : -1);
+            } else if (a.equals(Widgets.A_FAV)) playStationAt("fav", n);
+        } catch (Exception e) { }
+        Widgets.maybePush(this);
+    }
+
+    /** Następna / poprzednia stacja z ulubionych (gdy brak ulubionych: z ostatnio słuchanych). */
+    private void stepStation(int d) {
+        try {
+            String key = new JSONArray(prefs().getString("fav", "[]")).length() > 0 ? "fav" : "rec";
+            JSONArray l = new JSONArray(prefs().getString(key, "[]"));
+            if (l.length() == 0) return;
+            MediaItem m = player.getCurrentMediaItem(); String curId = m == null ? "" : m.mediaId;
+            int at = -1;
+            for (int i = 0; i < l.length(); i++) { String id = l.getJSONObject(i).optString("id"); if (!id.startsWith("s:")) id = "s:" + id; if (id.equals(curId)) { at = i; break; } }
+            int nx = at < 0 ? (d > 0 ? 0 : l.length() - 1) : ((at + d) % l.length() + l.length()) % l.length();
+            playStationAt(key, nx);
+        } catch (Exception e) { }
+    }
+
+    private void playStationAt(String key, int n) {
+        try {
+            JSONArray l = new JSONArray(prefs().getString(key, "[]"));
+            if (n < 0 || n >= l.length()) return;
+            JSONObject s = l.getJSONObject(n);
+            String id = s.optString("id"); if (!id.startsWith("s:")) id = "s:" + id;
+            play(new JSONObject().put("kind", "radio").put("id", id).put("uri", s.optString("url")).put("title", s.optString("name")).put("sub", s.optString("tags")).put("art", s.optString("icon")).toString());
+        } catch (Exception e) { }
+    }
+
     @Nullable @Override public MediaLibrarySession onGetSession(MediaSession.ControllerInfo c) { return session; }
 
     @Override public void onTaskRemoved(@Nullable Intent i) { if (player == null || !player.getPlayWhenReady()) stopSelf(); }
@@ -129,6 +177,7 @@ public class KyeService extends MediaLibraryService {
         if (session != null) session.release();
         if (player != null) player.release();
         player = null; session = null; inst = null;
+        Widgets.push(this);
         super.onDestroy();
     }
 
@@ -153,6 +202,7 @@ public class KyeService extends MediaLibraryService {
             .append(",\"id\":").append(JSONObject.quote(m == null ? "" : m.mediaId))
             .append(",\"icy\":").append(JSONObject.quote(icy)).append('}');
         send(o.toString());
+        Widgets.maybePush(this);
     }
 
     private void send(String json) {
@@ -221,6 +271,7 @@ public class KyeService extends MediaLibraryService {
             else if (url != null && url.startsWith("http")) { b.setArtworkUri(Uri.parse(url)); b.setArtworkData(null, null); }
             else return;
             player.replaceMediaItem(player.getCurrentMediaItemIndex(), m.buildUpon().setMediaMetadata(b.build()).build());
+            Widgets.maybePush(this);
         } catch (Exception e) { }
     }
 
@@ -265,6 +316,7 @@ public class KyeService extends MediaLibraryService {
 
     static void setLib(Context c, String json) {
         try { JSONObject o = new JSONObject(json); c.getSharedPreferences("lib", MODE_PRIVATE).edit().putString("fav", o.optJSONArray("fav") == null ? "[]" : o.optJSONArray("fav").toString()).apply(); } catch (Exception e) { }
+        Widgets.push(c);
     }
 
     private List<MediaItem> list(String key) {

@@ -1,0 +1,6 @@
+<resources>
+ <string name="w_mini">Mały przycisk: graj / pauza i tytuł</string>
+ <string name="w_player">Odtwarzacz: okładka, tytuł, poprzedni / graj / następny</string>
+ <string name="w_big">Duży: okładka, tytuł, sterowanie i ulubione stacje</string>
+ <string name="w_glass">Przezroczysty pasek: tytuł i sterowanie na tapecie</string>
+</resources>

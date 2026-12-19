@@ -51,6 +51,22 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <receiver android:name=".Widgets$Mini" android:exported="true" android:label="KYE · mały">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_mini_info" />
+        </receiver>
+        <receiver android:name=".Widgets$PlayerW" android:exported="true" android:label="KYE · odtwarzacz">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_player_info" />
+        </receiver>
+        <receiver android:name=".Widgets$Glass" android:exported="true" android:label="KYE · przezroczysty">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_glass_info" />
+        </receiver>
+        <receiver android:name=".Widgets$Big" android:exported="true" android:label="KYE · duży z ulubionymi">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_big_info" />
+        </receiver>
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
     </application>
 </manifest>
