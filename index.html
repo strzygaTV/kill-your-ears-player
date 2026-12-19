@@ -317,6 +317,11 @@ html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important
 .exr .exc{display:flex;align-items:center;align-self:stretch;padding:0 4px;cursor:pointer}.exr .exc input{width:18px;height:18px;margin:0;cursor:pointer}
 .exr .exi{width:22px;text-align:center;flex:none}.exr .tt{flex:1;min-width:0}
 .exr .exP{flex:none;width:36px;height:30px;padding:0}
+.lyr h4{margin:10px 0 4px}#lyrB{max-height:42vh;overflow:auto;font-size:13px;line-height:1.45;color:var(--dm);padding-right:4px;scroll-behavior:smooth}
+#lyrB p{margin:0 0 3px;transition:color .2s}#lyrB p.on{color:var(--tx,#fff);font-weight:700;font-size:14px}
+html[data-v=now] #lyrB{max-height:none}
+.wki h4{margin:10px 0 4px}#wkiB{font-size:13px;line-height:1.45;color:var(--dm)}#wkiB img{float:right;width:84px;height:84px;object-fit:cover;border-radius:8px;margin:0 0 6px 8px}
+#wkiB b{display:block;color:var(--tx,#fff);font-size:14px}#wkiB i{display:block;font-style:normal;margin-bottom:4px}#wkiB p{margin:0 0 4px}#wkiB a{color:var(--ac)}
 </style>
 </head>
 <body>
@@ -402,6 +407,8 @@ html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important
     <div class="cover" id="cover"></div>
     <div class="ri"><b id="riT">Nic nie gra</b><span id="riA"></span><div class="meta" id="riM">Okładka z tagów MP3 albo logo stacji pojawi się tutaj.</div></div>
     <button id="bEq">Korektor i analizator…</button>
+    <div class="wki hide" id="wki"><h4>O wykonawcy</h4><div id="wkiB"></div></div>
+    <div class="lyr hide" id="lyr"><h4>Tekst utworu</h4><div id="lyrB"></div></div>
    </div>
   </section>
  </div>
@@ -668,6 +675,51 @@ function renderTree(){setTimeout(()=>typeof renderFavBar==='function'&&renderFav
  $('tree').innerHTML=EX.places.map(d=>`<li data-ex="${esc(d.p)}" class="${br&&EX.path===d.p?'on':''}" title="${esc(d.p||d.n)}">${d.k==='drive'?'💽':'📁'} ${esc(d.n)}</li>`).join('')+`<li data-ex="Q" class="${!br&&S.folder!=='★'?'on':''}">▶ Kolejka<i>${S.files.length}</i></li><li data-p="★" class="${!br&&S.folder==='★'?'on':''}">★ Ulubione utwory<i>${nf}</i></li>`;
 }
 $('tree').onclick=e=>{const li=e.target.closest('li[data-p],li[data-ex]');if(!li)return;S.folder='';if(li.dataset.ex!==undefined){if(li.dataset.ex==='Q')EX.mode='queue';else exOpen(li.dataset.ex)}else{S.folder=li.dataset.p;EX.mode='queue'}renderTree();if(S.tab!=='files')setTab('files');else render()};
+
+/* ---------- Teksty piosenek (LRCLIB, darmowa baza; zsynchronizowane linie podświetlają się przy plikach) ---------- */
+var lyrT=0,lyrKey='',lyrLines=null,lyrIdx=-1,lyrTick=0;
+const lyrClean=x=>String(x||'').replace(/\s*[\[(](?:[^\])]*?(?:remaster|live|version|edit|mix|mono|stereo|bonus|feat|ft\.|explicit|radio)[^\])]*)[\])]/gi,'').replace(/\s+(?:feat\.?|ft\.)\s.*$/i,'').replace(/^\d+[\s.\-_]+/,'').trim();
+function lyrNow(){
+ if(S.src==='file'&&S.cur!=null){const it=S.files.find(f=>f.id===S.cur);if(it&&it.artist&&it.title)return{a:it.artist,t:it.title,l:it.album||'',d:it.dur||0,sync:true}}
+ if(S.src==='radio'&&S.meta){const m=S.meta.replace(/\s*[\[(][^\])]*[\])]\s*$/,'').match(/^(.{1,80}?)\s+[-–—]\s+(.{1,120})$/);if(m)return{a:m[1].trim(),t:m[2].trim(),l:'',d:0,sync:false}}
+ return null}
+function lyrShow(o,sync){const box=$('lyr'),b=$('lyrB');lyrLines=null;lyrIdx=-1;clearInterval(lyrTick);
+ if(!o||(!o.s&&!o.p)){box.classList.add('hide');b.innerHTML='';return}
+ box.classList.remove('hide');
+ if(sync&&o.s){lyrLines=o.s.split('\n').map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s?(.*)$/);return m?{t:+m[1]*60+ +m[2],x:m[3]}:null}).filter(Boolean);
+  b.innerHTML=lyrLines.map((l,i)=>`<p data-i="${i}">${esc(l.x)||'♪'}</p>`).join('');lyrTick=setInterval(lyrSync,400)}
+ else b.innerHTML=(o.p||o.s.replace(/^\[[^\]]*\]\s?/gm,'')).split('\n').map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join('')}
+function lyrSync(){if(!lyrLines||S.src!=='file'||document.hidden||kyeBg)return;const t=fa.currentTime||0;let i=-1;for(let k=0;k<lyrLines.length;k++){if(lyrLines[k].t<=t+.25)i=k;else break}
+ if(i===lyrIdx)return;const b=$('lyrB'),o=b.querySelector('p.on');o&&o.classList.remove('on');lyrIdx=i;const n=b.querySelector(`p[data-i="${i}"]`);if(n){n.classList.add('on');const top=n.offsetTop-b.offsetTop-b.clientHeight/2+n.clientHeight/2;b.scrollTo({top,behavior:'smooth'})}}
+async function lyrUpd(){const q=lyrNow();wkiUpd(q&&q.a);if(!q){lyrKey='';lyrShow(null);return}
+ const a=lyrClean(q.a),t=lyrClean(q.t),k=(a+'|'+t).toLowerCase();if(k===lyrKey)return;lyrKey=k;
+ const cache=store.get('lyrC',{});if(k in cache){lyrShow(cache[k],q.sync);return}
+ lyrShow(null);let o=null;
+ try{const pr=new URLSearchParams({artist_name:a,track_name:t});if(q.l)pr.set('album_name',lyrClean(q.l));if(q.d>0)pr.set('duration',Math.round(q.d));
+  let r=await fetch('https://lrclib.net/api/get?'+pr);if(r.ok){const j=await r.json();if(j.syncedLyrics||j.plainLyrics)o={s:j.syncedLyrics||'',p:j.plainLyrics||''}}
+  if(!o){r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({artist_name:a,track_name:t}));if(r.ok){const l=await r.json();const j=(l||[]).find(x=>(x.syncedLyrics||x.plainLyrics)&&(!q.d||!x.duration||Math.abs(x.duration-q.d)<8))||(l||[]).find(x=>x.syncedLyrics||x.plainLyrics);if(j)o={s:j.syncedLyrics||'',p:j.plainLyrics||''}}}
+ }catch(e){return}
+ if(lyrKey!==k)return;const ks=Object.keys(cache);if(ks.length>60)delete cache[ks[0]];cache[k]=o||0;store.set('lyrC',cache);lyrShow(o,q.sync)}
+
+/* ---------- Informacje o wykonawcy (Wikipedia: najpierw polska, potem angielska) ---------- */
+var wkiKey='';
+const WKM=/zespół|grupa|formacj|muzyk|piosenkar|wokalist|raper|kompozytor|gitarzyst|perkusist|DJ|producent muzyczny|band|singer|musician|rapper|songwriter|group|duo|composer|guitarist|record producer/i;
+async function wkiFind(lang,name){
+ const nn=norm(name),q=lang==='pl'?name+' zespół OR muzyk OR piosenkarz OR piosenkarka OR raper':name+' band OR musician OR singer OR rapper';
+ const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=5&format=json&origin=*`);if(!r.ok)return null;
+ const l=((await r.json()).query||{}).search||[];
+ for(const x of l){const tn=norm(x.title.replace(/\s*\([^)]*\)\s*$/,''));if(!(tn===nn||tn.includes(nn)&&nn.length>3||nn.includes(tn)&&tn.length>3))continue;
+  const sm=await (await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(x.title.replace(/ /g,'_'))}`)).json();
+  if(sm.type==='standard'&&WKM.test((sm.description||'')+' '+(sm.extract||'').slice(0,300)))return{t:sm.title,d:sm.description||'',x:sm.extract||'',i:sm.thumbnail&&sm.thumbnail.source||'',u:sm.content_urls&&sm.content_urls.desktop&&sm.content_urls.desktop.page||''}}
+ return null}
+function wkiShow(o){const box=$('wki'),b=$('wkiB');if(!o){box.classList.add('hide');b.innerHTML='';return}box.classList.remove('hide');
+ const x=o.x.length>700?o.x.slice(0,700).replace(/\s+\S*$/,'')+'…':o.x;
+ b.innerHTML=`${o.i&&/^https:/.test(o.i)?`<img src="${esc(o.i)}" alt="" loading="lazy">`:''}<b>${esc(o.t)}</b>${o.d?`<i>${esc(o.d)}</i>`:''}<p>${esc(x)}</p>${/^https:\/\/\w+\.wikipedia\.org\//.test(o.u)?`<a href="${esc(o.u)}" target="_blank" rel="noopener">Więcej w Wikipedii ↗</a>`:''}`}
+async function wkiUpd(a){if(!a){wkiKey='';wkiShow(null);return}
+ const name=lyrClean(a).split(/\s+(?:feat\.?|ft\.|&|x|vs\.?)\s+|\s*[,/;]\s*/i)[0].trim(),k=norm(name);if(!k||k===wkiKey)return;wkiKey=k;
+ const cache=store.get('wkiC',{});if(k in cache){wkiShow(cache[k]);return}wkiShow(null);let o=null;
+ try{o=await wkiFind('pl',name)||await wkiFind('en',name)}catch(e){return}
+ if(wkiKey!==k)return;const ks=Object.keys(cache);if(ks.length>80)delete cache[ks[0]];cache[k]=o||0;store.set('wkiC',cache);wkiShow(o)}
 /* ---------- Eksplorator muzyki: foldery i pliki jak w eksploratorze, zaznaczanie, kolejka ---------- */
 var KFS=/KyeFs\//.test(navigator.userAgent);
 var EX={mode:'browse',path:store.get('exDir',''),sel:new Map(),list:null,places:[],pool:null,loading:false,vd:[],vf:[]};
@@ -795,7 +847,7 @@ let artSent='';
 function natArt(img){if(!NE||!img||img===artSent||!window.KyeNative||!KyeNative.nart)return;artSent=img;
  if(/^https?:/.test(img)){try{KyeNative.nartUrl(img)}catch(e){}return}
  fetch(img).then(r=>r.blob()).then(b=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,512/Math.max(im.width,im.height));c.width=Math.round(im.width*z);c.height=Math.round(im.height*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>res('');im.src=URL.createObjectURL(b)})).then(d=>{if(d)KyeNative.nart(d)}).catch(()=>{})}
-function info(t,s,meta,img){if(img)setTimeout(()=>natArt(img),700);$('npT').textContent=t;$('npS').textContent=s;$('riT').textContent=t;$('riA').textContent=s;$('riM').textContent=meta;document.title=t+' · KILL YOUR EARS';
+function info(t,s,meta,img){clearTimeout(lyrT);lyrT=setTimeout(lyrUpd,500);if(img)setTimeout(()=>natArt(img),700);$('npT').textContent=t;$('npS').textContent=s;$('riT').textContent=t;$('riA').textContent=s;$('riM').textContent=meta;document.title=t+' · KILL YOUR EARS';
  const c=$('cover');c.innerHTML=ph();
  if(img){const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=img}}
 function halt(){fa.pause();raC.pause();raP.pause();for(const a of [raC,raP]){a.removeAttribute('src');a.load()}}
@@ -855,7 +907,7 @@ async function playStation(st){
 const ICY=window.KyeNative&&KyeNative.icy&&/KyeIcy\//.test(navigator.userAgent);
 function setMeta(t){t=String(t||'').trim();if(!t||t===S.meta||/^-?$/.test(t))return;S.meta=t;$('npS').textContent='♪ '+t;$('riA').textContent='♪ '+t;rdsUpd(true);songCover(t)}
 /* okładka utworu granego w radiu: "Wykonawca - Tytuł" → MusicBrainz / Cover Art Archive; bez okładki zostaje logo stacji */
-function songCover(t){if(S.src!=='radio'||!S.curSt)return;const st=S.curSt;const m=t.replace(/\s*[\[(][^\])]*[\])]\s*$/,'').match(/^(.{1,80}?)\s+[-–—]\s+(.{1,120})$/);
+function songCover(t){clearTimeout(lyrT);lyrT=setTimeout(lyrUpd,500);if(S.src!=='radio'||!S.curSt)return;const st=S.curSt;const m=t.replace(/\s*[\[(][^\])]*[\])]\s*$/,'').match(/^(.{1,80}?)\s+[-–—]\s+(.{1,120})$/);
  if(!m){stationArt(st);return}const f={artist:m[1].trim(),title:m[2].trim(),onCover:u=>{if(S.curSt===st&&S.meta===t)u?showArt(u):stationArt(st)}};const k=ckey(f);
  if(k in covers){covers[k]?showArt(covers[k]):stationArt(st);return}if(!cq.some(x=>ckey(x)===k)){cq.unshift(f);pumpCovers()}}
 function showArt(u){natArt(u);const c=$('cover');const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=u}
