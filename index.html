@@ -309,6 +309,14 @@ html.tv *:focus{outline:3px solid #5fb0ff!important;outline-offset:2px;box-shado
 html.tv .row:focus,html.tv .st:focus{background:rgba(95,176,255,.22)!important}
 html.tv,html.tv *{cursor:none!important}html.tv .rzh{display:none!important}
 html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important}
+.exb{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.exb .exp{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dm)}
+.exb button{white-space:nowrap}
+.row.exr{display:flex;align-items:center;gap:8px;padding-left:6px;cursor:pointer;height:38px}
+.row.exr:hover{background:color-mix(in srgb,var(--ac) 14%,var(--pn))}
+.exr .exc{display:flex;align-items:center;align-self:stretch;padding:0 4px;cursor:pointer}.exr .exc input{width:18px;height:18px;margin:0;cursor:pointer}
+.exr .exi{width:22px;text-align:center;flex:none}.exr .tt{flex:1;min-width:0}
+.exr .exP{flex:none;width:36px;height:30px;padding:0}
 </style>
 </head>
 <body>
@@ -361,11 +369,11 @@ html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important
     <button id="addF">Dodaj pliki…</button>
     <input type="file" id="inF" multiple accept="audio/*,.mp3,.flac,.ogg,.opus,.m4a,.aac,.wav" class="hide">
     <input type="file" id="inD" webkitdirectory multiple class="hide">
-    <h4>Foldery</h4>
+    <h4>Miejsca</h4>
     <ul class="tree" id="tree"></ul>
     <h4>Ulubione utwory</h4>
     <div id="favT"></div>
-    <p class="note">Na telefonie: „Dodaj folder…” pokazuje wszystkie foldery z muzyką w telefonie. Zaznacz, co chcesz, i „Dodaj zaznaczone”.</p>
+    <p class="note">Kliknij folder, żeby go otworzyć, a utwór, żeby grał razem z dalszymi z tego folderu. ▶ przy folderze gra cały folder. Kratki pozwalają zaznaczyć kilka folderów i plików naraz.</p>
     <p class="note">Gra MP3, OGG, FLAC, WAV, Opus, M4A/AAC. Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
    </div>
    <div class="pb hide" id="pR">
@@ -384,7 +392,7 @@ html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important
   <section class="ctr">
    <div class="pnl" id="secList" data-sec="UTWORY" style="min-height:0">
     <div class="lh"><b id="lTitle">Utwory</b><input id="flt" placeholder="Filtruj…" autocomplete="off" aria-label="Filtruj listę"><label class="sel"><select id="sort" aria-label="Sortuj"></select></label><span class="cnt" id="cnt"></span></div>
-    <div class="lanes" id="lanes"></div>
+    <div class="exb hide" id="exBar"></div><div class="lanes" id="lanes"></div>
    </div>
    <div class="wavep" id="waveP"><button class="wvx" id="wvX" title="Wyłącz analizator (włączysz w menu Widok)" aria-label="Wyłącz analizator">✕</button><canvas id="wave"></canvas><span class="tl" id="wLbl">Fala dźwięku · kliknij, aby przewinąć</span></div>
   </section>
@@ -602,19 +610,19 @@ const later=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.tab==='files')render()
 function probeNext(){if(probing||!probeQ.length)return;probing=true;const it=probeQ.shift();
  const done=()=>{probe.onloadedmetadata=probe.onerror=null;probing=false;later();probeNext()};
  probe.onloadedmetadata=()=>{it.dur=probe.duration;done()};probe.onerror=done;probe.src=it.url}
-async function addFiles(list){
+async function addFiles(list,opt){opt=opt||{};
  const KD=window.__kyeDirs;if(KD){for(const f of list){const pth=KD[f.name+'|'+f.size];if(pth&&!f.webkitRelativePath)try{Object.defineProperty(f,'_p',{value:pth})}catch(e){}}window.__kyeDirs=null}
  const fs=[...list].filter(f=>AUD.test(f.name)||/^audio\//.test(f.type));
  if(!fs.length){msg('Brak plików audio w wyborze');return}
  const P=f=>f.webkitRelativePath||f._p||f.name;
- fs.sort((a,b)=>P(a).localeCompare(P(b),'pl',{numeric:true}));
+ if(!opt.keep)fs.sort((a,b)=>P(a).localeCompare(P(b),'pl',{numeric:true}));
  msg('Wczytuję '+fs.length+' plików…');
  let nn=0;for(const f of fs){if(f.nid&&S.files.some(x=>x.nid===f.nid))continue;nn++;const t=f.meta||await readTags(f);const path=P(f);const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
   const it={id:uid++,file:f,url:f.u||URL.createObjectURL(f),title:t.title,artist:t.artist||'',album:t.album||'',year:t.year||'',trk:+t.trk||0,nid:f.nid,pic:t.pic,sr:t.sr,dir,dur:f.dur||NaN,ext:(f.name.match(/\.([^.]+)$/)||[,''])[1].toUpperCase(),size:f.size,col:hue(dir||t.album||t.artist)};
   S.files.push(it);if(!f.dur)probeQ.push(it)}
- setTab('files');renderTree();probeNext();msg('Dodano '+nn+' plików');S.files.forEach(f=>wantCover(f));
+ if(!opt.quiet)setTab('files');renderTree();probeNext();if(!opt.quiet)msg('Dodano '+nn+' plików');S.files.forEach(f=>wantCover(f));bgTags();
 }
-$('addF').onclick=()=>NAT?phoneLib():$('inF').click();$('addD').onclick=()=>addFolder();
+$('addF').onclick=()=>NAT?addFolder():$('inF').click();$('addD').onclick=()=>addFolder();
 /* ---------- biblioteka telefonu (aplikacja Android) ---------- */
 const NAT=window.KyeNative&&/KyeLib\//.test(navigator.userAgent)?window.KyeNative:null;
 class NFile{constructor(o){this.nid=o.i;this.name=o.n;this.size=o.s;this.type='';this.u='https://kye.proxy/m?id='+o.i;this._p=(o.p?o.p+'/':'')+o.n;this.dur=o.d>0?o.d/1000:0;
@@ -622,7 +630,7 @@ class NFile{constructor(o){this.nid=o.i;this.name=o.n;this.size=o.s;this.type=''
  this.meta={title:!bad(o.t)?o.t:m?m[2]:n,artist:!bad(o.a)?o.a:m?m[1]:'',album:!bad(o.l)?o.l:'',year:o.y>0?String(o.y):'',trk:o.k||0}}
  slice(a,b){const u=this.u+'&a='+a+'&b='+b;return{arrayBuffer:()=>fetch(u).then(r=>r.arrayBuffer())}}
  arrayBuffer(){return fetch(this.u).then(r=>r.arrayBuffer())}}
-function addFolder(){if(NAT)phoneLib();else $('inD').click()}
+function addFolder(){if(NAT||KFS){EX.pool=null;natP=null;S.folder='';if(S.tab!=='files')setTab('files');exOpen(KFS?'':EX.path)}else $('inD').click()}
 function sysFolder(){if(window.KyeNative&&KyeNative.wantFolder)KyeNative.wantFolder();$('inD').click()}
 function natLib(){return new Promise(res=>{window.__kyeLib=a=>{window.__kyeLib=null;res(a)};NAT.library()})}
 function libAdd(lib,sel){const on=it=>{let p=it.p;if(sel.has('f:'+it.i))return true;while(true){if(sel.has('d:'+p))return true;if(!p)return false;p=p.includes('/')?p.slice(0,p.lastIndexOf('/')):''}};
@@ -645,22 +653,97 @@ async function phoneLib(){msg('Czytam muzykę z telefonu…');const lib=await na
   if((kids.get('')||[]).length===1&&!(files.get('')||[]).length){let p=kids.get('')[0];open.add(p);while((kids.get(p)||[]).length===1&&!(files.get(p)||[]).length){p=kids.get(p)[0];open.add(p)}}
   draw();d.querySelector('#lbSys').onclick=()=>{close();sysFolder()};
   d.querySelector('#lbOk').onclick=()=>{store.set('libSel',[...sel]);close();libAdd(lib,sel)}})}
-if(NAT&&store.get('libSel',[]).length)setTimeout(async()=>{const lib=await natLib();if(lib)libAdd(lib,new Set(store.get('libSel',[])))},600);
-$('inF').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('inD').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+if(NAT&&store.get('libSel',[]).length&&!store.get('exQn',null))setTimeout(async()=>{const lib=await natLib();if(lib)libAdd(lib,new Set(store.get('libSel',[])))},600);
+$('inF').onchange=e=>{const fs=exAddPool(e.target.files);e.target.value='';if(fs.length)exPlay(fs,0,S.files.length>0)};$('inD').onchange=e=>{const fs=exAddPool(e.target.files);e.target.value='';exShowAdded(fs)};
 async function walk(en,out){
  if(en.isFile)await new Promise(r=>en.file(f=>{try{Object.defineProperty(f,'_p',{value:en.fullPath.replace(/^\//,'')})}catch(e){}out.push(f);r()},r));
  else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const e of b)await walk(e,out)}while(b.length)}
 }
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const it=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
- if(it.length){const out=[];for(const x of it)await walk(x,out);addFiles(out)}else addFiles(e.dataTransfer.files)});
-function clearList(){stop();S.files.forEach(f=>{URL.revokeObjectURL(f.url);f.pic&&URL.revokeObjectURL(f.pic)});S.files=[];S.cur=null;S.folder='';peaks=null;renderTree();render();msg('Lista utworów wyczyszczona')}
-function renderTree(){setTimeout(()=>typeof renderFavBar==='function'&&renderFavBar());
- const cnt=new Map();for(const f of S.files){const parts=f.dir?f.dir.split('/'):[];let p='';for(const x of parts){p=p?p+'/'+x:x;cnt.set(p,(cnt.get(p)||0)+1)}}
- const keys=[...cnt.keys()].sort((a,b)=>a.localeCompare(b,'pl',{numeric:true}));renderFavT&&setTimeout(renderFavT);
- const nf=S.files.filter(isFavT).length;$('tree').innerHTML=(S.files.length?`<li data-p="" class="${S.folder===''?'on':''}">Wszystkie utwory<i>${S.files.length}</i></li><li data-p="★" class="${S.folder==='★'?'on':''}">★ Ulubione<i>${nf}</i></li>`:'<li style="cursor:default;color:var(--dm)">Brak folderów</li>')+keys.map(k=>{const d=k.split('/').length;return`<li data-p="${esc(k)}" class="${S.folder===k?'on':''}" style="padding-left:${d*12}px" title="${esc(k)}">▸ ${esc(k.split('/').pop())}<i>${cnt.get(k)}</i></li>`}).join('');
+ if(it.length){const out=[];for(const x of it)await walk(x,out);exShowAdded(exAddPool(out))}else{const fs=exAddPool(e.dataTransfer.files);if(fs.length)exPlay(fs,0,S.files.length>0)}});
+function clearList(){stop();S.files.forEach(f=>{URL.revokeObjectURL(f.url);f.pic&&URL.revokeObjectURL(f.pic)});S.files=[];S.cur=null;S.folder='';peaks=null;exSaveQ();renderTree();render();msg('Kolejka wyczyszczona')}
+function renderTree(){setTimeout(()=>typeof renderFavBar==='function'&&renderFavBar());renderFavT&&setTimeout(renderFavT);
+ const nf=S.files.filter(isFavT).length,br=EX.mode==='browse';
+ $('tree').innerHTML=EX.places.map(d=>`<li data-ex="${esc(d.p)}" class="${br&&EX.path===d.p?'on':''}" title="${esc(d.p||d.n)}">${d.k==='drive'?'💽':'📁'} ${esc(d.n)}</li>`).join('')+`<li data-ex="Q" class="${!br&&S.folder!=='★'?'on':''}">▶ Kolejka<i>${S.files.length}</i></li><li data-p="★" class="${!br&&S.folder==='★'?'on':''}">★ Ulubione utwory<i>${nf}</i></li>`;
 }
-$('tree').onclick=e=>{const li=e.target.closest('li[data-p]');if(!li)return;S.folder=li.dataset.p;renderTree();setTab('files')};
+$('tree').onclick=e=>{const li=e.target.closest('li[data-p],li[data-ex]');if(!li)return;S.folder='';if(li.dataset.ex!==undefined){if(li.dataset.ex==='Q')EX.mode='queue';else exOpen(li.dataset.ex)}else{S.folder=li.dataset.p;EX.mode='queue'}renderTree();if(S.tab!=='files')setTab('files');else render()};
+/* ---------- Eksplorator muzyki: foldery i pliki jak w eksploratorze, zaznaczanie, kolejka ---------- */
+var KFS=/KyeFs\//.test(navigator.userAgent);
+var EX={mode:'browse',path:store.get('exDir',''),sel:new Map(),list:null,places:[],pool:null,loading:false,vd:[],vf:[]};
+const exCmp=(a,b)=>a.localeCompare(b,'pl',{numeric:true,sensitivity:'base'});
+class UFile{constructor(p,s){this.fp=p;this.name=p.split(/[\\/]/).pop();this.size=s||0;this.type='';this.u='kyes://fs/f?p='+encodeURIComponent(p);this._p=p.replace(/\\/g,'/');this.lazy=1;
+ const n=this.name.replace(/\.[^.]+$/,'').replace(/_/g,' '),m=n.match(/^(?:\d+[\s.-]+)?(.+?)\s+-\s+(.+)$/);this.meta={title:m?m[2]:(n.replace(/^\d+[\s.-]+/,'')||n),artist:m?m[1]:'',album:'',year:'',trk:+(n.match(/^(\d+)/)||[,0])[1]||0}}
+ slice(a,b){const u=this.u+'&a='+a+'&b='+b;return{arrayBuffer:()=>fetch(u).then(r=>r.arrayBuffer())}}
+ arrayBuffer(){return fetch(this.u).then(r=>r.arrayBuffer())}}
+var natP=null;function natLibC(force){if(!natP||force)natP=natLib().then(r=>{if(!r||!r.length)natP=null;return r});return natP}
+async function exPool(force){if(EX.pool&&!force)return EX.pool;
+ if(NAT){const lib=await natLibC(force);if(!lib||!lib.length){phoneLib();return EX.pool=[]}EX.pool=lib.map(o=>({p:(o.p?o.p+'/':'')+o.n,s:o.s,mk:()=>new NFile(o)}))}
+ else EX.pool=(S.pool||[]).map(f=>({p:f.webkitRelativePath||f._p||f.name,s:f.size,mk:()=>f}));
+ return EX.pool}
+async function exLs(p){
+ if(KFS){const j=await (await fetch('kyes://fs/ls?p='+encodeURIComponent(p))).json();if(!p)EX.places=j.dirs;return{p:j.p,up:j.up,dirs:j.dirs,files:j.files}}
+ const pool=await exPool(),pre=p?p+'/':'',dm=new Map(),files=[];
+ for(const e of pool){if(p&&!e.p.startsWith(pre))continue;const r=e.p.slice(pre.length),i=r.indexOf('/');if(i<0)files.push({n:r,p:e.p,s:e.s,e});else{const d=r.slice(0,i);dm.set(d,(dm.get(d)||0)+1)}}
+ return{p,up:p?(p.includes('/')?p.slice(0,p.lastIndexOf('/')):''):null,dirs:[...dm].map(([n,c])=>({n,p:pre+n,c})).sort((a,b)=>exCmp(a.n,b.n)),files:files.sort((a,b)=>exCmp(a.n,b.n))}}
+const exMk=f=>KFS?new UFile(f.p,f.s):f.e.mk();
+async function exAll(p){
+ if(KFS){const j=await (await fetch('kyes://fs/all?p='+encodeURIComponent(p))).json();return j.files.map(f=>new UFile(f.p,f.s))}
+ const pool=await exPool(),pre=p?p+'/':'',dk=x=>x.includes('/')?x.slice(0,x.lastIndexOf('/')):'';
+ return pool.filter(e=>!p||e.p.startsWith(pre)).sort((a,b)=>exCmp(dk(a.p),dk(b.p))||exCmp(a.p,b.p)).map(e=>e.mk())}
+function exSaveQ(){try{if(KFS)store.set('exQ',S.files.slice(0,3000).map(f=>f.file&&f.file.fp).filter(Boolean));else if(NAT)store.set('exQn',S.files.slice(0,3000).map(f=>f.file&&f.file.nid).filter(x=>x!=null))}catch(e){}}
+async function exPlay(files,start,append){
+ if(!files.length){msg('Brak plików audio');return}
+ if(!append){stop();S.files.forEach(f=>{if(/^blob:/.test(f.url))URL.revokeObjectURL(f.url)});S.files=[];S.cur=null;probeQ=[]}
+ const n0=S.files.length;await addFiles(files,{quiet:true,keep:true});exSaveQ();
+ if(!append){const it=S.files[start||0]||S.files[0];if(it)playFile(it);msg('Gra '+S.files.length+' utw. z wybranych')}
+ else{msg('Dodano do kolejki: '+(S.files.length-n0)+' utw.');if(S.mode==='stop'&&S.files[n0])playFile(S.files[n0])}
+ renderTree();render()}
+async function exPlayDir(p){msg('Zbieram utwory z folderu…');try{exPlay(await exAll(p),0)}catch(e){msg('Nie mogę odczytać folderu')}}
+async function exOpen(p){EX.mode='browse';EX.path=p;EX.list=null;EX.loading=true;$('flt').value='';if(S.tab==='files')render();
+ try{const L=await exLs(p);if(EX.path!==p)return;EX.list=L;store.set('exDir',p)}
+ catch(e){if(EX.path!==p)return;EX.list={p,up:KFS&&p?'':null,dirs:[],files:[],err:1};msg('Nie mogę otworzyć tego folderu')}
+ finally{EX.loading=false}renderTree();if(S.tab==='files')render()}
+const exRoot=()=>KFS?'Ten komputer':NAT?'Pamięć telefonu':'Dodane foldery';
+function exBarUpd(){const b=$('exBar'),on=S.tab==='files';b.classList.toggle('hide',!on);$('sort').closest('.sel').classList.toggle('hide',on&&EX.mode==='browse');if(!on)return;
+ const n=EX.sel.size,L=EX.list,canAll=!!(L&&(L.files.length||L.dirs.length)&&(EX.path||!KFS));
+ b.innerHTML=EX.mode==='browse'?`<button data-ea="up" ${L&&L.up!=null?'':'disabled'} title="Folder wyżej" aria-label="Folder wyżej">⬆</button><span class="exp" title="${esc(EX.path)}">${esc(EX.path||exRoot())}</span><button data-ea="all" ${canAll?'':'disabled'} title="Gra wszystkie utwory z tego folderu i podfolderów">▶ Graj folder</button>${n?`<button data-ea="sel" class="on">▶ Graj zaznaczone (${n})</button><button data-ea="add" title="Dopisz zaznaczone na koniec kolejki">+ Do kolejki</button><button data-ea="clr" title="Odznacz wszystko" aria-label="Odznacz wszystko">✕</button>`:''}<button data-ea="q" title="Lista utworów, które teraz grają">Kolejka (${S.files.length})</button>`
+ :`<button data-ea="br">← Foldery</button><span class="exp">${S.folder==='★'?'★ Ulubione utwory':'Kolejka odtwarzania'}</span>${S.files.length&&S.folder!=='★'?'<button data-ea="qclr">Wyczyść kolejkę</button>':''}`}
+function exRender(){exBarUpd();const L=EX.list;$('lTitle').textContent=EX.path?EX.path.split(/[\\/]/).filter(Boolean).pop()||EX.path:exRoot();
+ if(!L){$('cnt').textContent='';$('lanes').innerHTML='<div class="empty">Wczytuję folder…</div>';if(!EX.loading)exOpen(EX.path);return}
+ const q=$('flt').value.trim().toLowerCase(),ok=x=>!q||x.n.toLowerCase().includes(q),dirs=EX.vd=L.dirs.filter(ok),files=EX.vf=L.files.filter(ok);
+ $('cnt').textContent=(dirs.length?dirs.length+' fold. · ':'')+files.length+' plików';
+ if(!dirs.length&&!files.length){$('lanes').innerHTML=`<div class="empty">${L.err?'Nie mogę otworzyć tego folderu.':q?'Nic nie pasuje do filtra.':!KFS&&!NAT&&!(S.pool||[]).length?'Kliknij „Dodaj folder…” po lewej albo upuść folder z muzyką na okno.':'W tym folderze nie ma muzyki ani podfolderów.'}</div>`;return}
+ const ci=S.src==='file'&&S.mode!=='stop'?S.files.find(x=>x.id===S.cur):null,cp=ci&&ci.file&&(ci.file.fp||ci.file._p||ci.file.webkitRelativePath||ci.file.name);
+ const MB=s=>s?(s/1048576).toLocaleString('pl-PL',{maximumFractionDigits:1})+' MB':'';
+ $('lanes').innerHTML=dirs.map((d,i)=>`<div class="row exr" data-ed="${i}"><label class="exc" title="Zaznacz folder"><input type="checkbox" data-ek="d:${esc(d.p)}" ${EX.sel.has('d:'+d.p)?'checked':''} aria-label="Zaznacz folder ${esc(d.n)}"></label><span class="exi">${d.k==='drive'?'💽':'📁'}</span><span class="tt"><b>${esc(d.n)}</b><span>${d.c?d.c+' utw.':''}</span></span>${d.k==='drive'?'':`<button class="exP" data-ep="${i}" title="Graj cały folder" aria-label="Graj cały folder ${esc(d.n)}">▶</button>`}</div>`).join('')
+  +files.map((f,i)=>{const cur=cp&&cp===(KFS?f.p:f.p);const ex=(f.n.match(/\.([^.]+)$/)||[,''])[1].toUpperCase();return`<div class="row exr${cur?' cur':''}" data-ef="${i}"><label class="exc" title="Zaznacz plik"><input type="checkbox" data-ek="f:${esc(f.p)}" ${EX.sel.has('f:'+f.p)?'checked':''} aria-label="Zaznacz ${esc(f.n)}"></label><span class="exi">${cur?'🔊':'♪'}</span><span class="tt"><b>${esc(f.n.replace(/\.[^.]+$/,''))}</b><span>${[ex,MB(f.s)].filter(Boolean).join(' · ')}</span></span></div>`}).join('')}
+$('lanes').addEventListener('click',e=>{if(!(S.tab==='files'&&EX.mode==='browse'))return;e.stopPropagation();
+ const ck=e.target.closest('input[data-ek]');if(ck){const k=ck.dataset.ek,d=k[0]==='d',src=d?EX.vd:EX.vf,en=src.find(x=>x.p===k.slice(2));if(ck.checked&&en)EX.sel.set(k,{t:d?'d':'f',p:en.p,mk:d?null:()=>exMk(en)});else EX.sel.delete(k);exBarUpd();return}
+ if(e.target.closest('label.exc'))return;
+ const pb=e.target.closest('[data-ep]');if(pb){const d=EX.vd[+pb.dataset.ep];if(d)exPlayDir(d.p);return}
+ const r=e.target.closest('.row');if(!r)return;
+ if(r.dataset.ed!=null){const d=EX.vd[+r.dataset.ed];if(d)exOpen(d.p);return}
+ if(r.dataset.ef!=null)exPlay(EX.vf.map(exMk),+r.dataset.ef)},true);
+$('lanes').addEventListener('dblclick',e=>{if(S.tab==='files'&&EX.mode==='browse')e.stopPropagation()},true);
+$('exBar').onclick=async e=>{const b=e.target.closest('[data-ea]');if(!b||b.disabled)return;const a=b.dataset.ea;
+ if(a==='up'){if(EX.list&&EX.list.up!=null)exOpen(EX.list.up)}else if(a==='all')exPlayDir(EX.path);
+ else if(a==='sel'||a==='add'){msg('Zbieram zaznaczone…');const out=[];for(const v of EX.sel.values()){if(v.t==='d')out.push(...await exAll(v.p));else out.push(v.mk())}EX.sel.clear();exPlay(out,0,a==='add')}
+ else if(a==='clr'){EX.sel.clear();render()}
+ else if(a==='q'){EX.mode='queue';S.folder='';renderTree();render()}
+ else if(a==='br'){EX.mode='browse';S.folder='';renderTree();render()}
+ else if(a==='qclr')clearList()};
+var bgRun=false;async function bgTags(){if(bgRun)return;bgRun=true;try{for(let i=0;i<S.files.length;i++){const it=S.files[i];if(!it||!it.file||!it.file.lazy||it._tg)continue;it._tg=1;
+ try{const t=await readTags(it.file);if(t.title)it.title=t.title;if(t.artist)it.artist=t.artist;if(t.album)it.album=t.album;if(t.year)it.year=t.year;if(+t.trk)it.trk=+t.trk;if(t.sr)it.sr=t.sr;if(t.pic)it.pic=t.pic;it.col=hue(it.dir||it.album||it.artist);
+  if(S.cur===it.id)info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · '),it.pic||it.cover);else if(!it.pic)wantCover(it)}catch(e){}
+ if(i%8===7){later();await new Promise(r=>setTimeout(r,30))}}}finally{bgRun=false;later()}}
+function exAddPool(list){S.pool=S.pool||[];const fs=[...list].filter(f=>AUD.test(f.name)||/^audio\//.test(f.type));for(const f of fs)S.pool.push(f);EX.pool=null;return fs}
+function exShowAdded(fs){if(!fs.length){msg('Brak plików audio w wyborze');return}const p0=fs[0].webkitRelativePath||fs[0]._p||fs[0].name,top=p0.includes('/')?p0.split('/')[0]:'';S.folder='';if(S.tab!=='files')setTab('files');exOpen(top);msg('Dodano '+fs.length+' plików · kliknij utwór albo ▶ Graj folder')}
+$('addD').textContent=KFS?'Ten komputer':NAT?'Odśwież muzykę z telefonu':'Dodaj folder…';$('addF').classList.toggle('hide',!!(KFS||NAT));
+if(KFS){exLs('').then(()=>renderTree()).catch(()=>{});const q=store.get('exQ',[]);if(q.length)setTimeout(()=>addFiles(q.map(p=>new UFile(p,0)),{quiet:true,keep:true}),400)}
+else{EX.places=[{n:exRoot(),p:'',k:'place'}];
+ if(NAT&&store.get('exQn',null))setTimeout(async()=>{const ids=store.get('exQn',[]);if(!ids.length)return;const lib=await natLibC();if(!lib)return;const m=new Map(lib.map(o=>[o.i,o]));const fs=ids.map(i=>m.get(i)).filter(Boolean).map(o=>new NFile(o));if(fs.length)addFiles(fs,{quiet:true,keep:true})},600)}
+
 
 /* ---------- list ---------- */
 const SORTS={files:[['order','Kolejność'],['artist','Wykonawca → album'],['album','Album'],['dir','Katalog'],['title','Tytuł'],['dur','Długość']],radio:[['order','Popularność'],['name','Nazwa'],['br','Bitrate'],['votes','Głosy'],['cc','Kraj']]};
@@ -677,8 +760,9 @@ function visible(){
  return a;
 }
 function render(){
+ if(S.tab==='files'&&EX.mode==='browse'){exRender();return}exBarUpd();
  const files=S.tab==='files',a=visible();
- $('lTitle').textContent=files?(S.folder==='★'?'★ Ulubione utwory':S.folder?S.folder.split('/').pop():'Utwory'):(S.label||'Stacje');
+ $('lTitle').textContent=files?(S.folder==='★'?'★ Ulubione utwory':'Kolejka odtwarzania'):(S.label||'Stacje');
  $('cnt').textContent=a.length+(files?' utw. · '+fmt(a.reduce((s,f)=>s+(f.dur||0),0)):' stacji');
  if(!a.length){$('lanes').innerHTML=`<div class="empty">${files?(S.files.length?'Nic nie pasuje do filtra.':'Lista jest pusta.<br>Kliknij „Dodaj folder…” po lewej albo upuść muzykę na okno.'):(S.netErr?'Nie mogę połączyć się z katalogiem stacji.<br>W podglądzie claude.ai przeglądarka blokuje połączenia z zewnętrznymi serwerami, więc radio działa tylko w wersji z pliku lub z hostingu. Odtwarzacz MP3 działa wszędzie.':'Wyszukaj stację po lewej albo wybierz gotową listę.')}</div>`;return}
  $('lanes').innerHTML=a.map((r,i)=>{
@@ -722,7 +806,7 @@ async function playFile(it){
  const kb=it.dur?Math.round(it.size*8/it.dur/1000):0;
  $('fmt').textContent=[it.ext,kb?kb+' kb/s':'',it.sr?(it.sr/1000).toLocaleString('pl-PL',{maximumFractionDigits:1})+' kHz':''].filter(Boolean).join(', ');setT('buf','');
  info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic||it.cover);
- if(it.nid&&!it._tg){it._tg=1;readTags(it.file).then(t=>{if(t.sr)it.sr=t.sr;if(t.pic){it.pic=t.pic;if(S.cur===it.id)info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · '),it.pic)}else if(!it.cover)wantCover(it,true)})}
+ if((it.nid||it.file&&it.file.lazy)&&!it._tg){it._tg=1;readTags(it.file).then(t=>{if(t.sr)it.sr=t.sr;if(t.pic){it.pic=t.pic;if(S.cur===it.id)info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · '),it.pic)}else if(!it.cover)wantCover(it,true)})}
  else if(!it.pic&&!it.cover)wantCover(it,true);
  try{await fa.play();setMode('play');conn('');msg('Odtwarzam: '+it.title)}catch(e){setMode('stop');msg('Nie mogę odtworzyć: '+it.file.name)}
  render();renderMine();waveFor(it);
@@ -816,7 +900,7 @@ setInterval(()=>{
  if(S.src!=='radio'||S.mode!=='play'||!S.el){wdN=0;wdPos=-1;return}const t=S.el.currentTime;if(t===wdPos&&!S.el.paused){if(++wdN>=6){wdN=0;wdPos=-1;reconnect('zacięcie')}}else{wdN=0;wdPos=t}},2500);
 fa.onerror=()=>{if(S.src==='file'&&S.cur&&S.mode==='play'){msg('Błąd pliku, przechodzę dalej');next(true)}};
 fa.onended=()=>{if(C.rep===2){fa.currentTime=0;fa.play()}else next(true)};
-function order(){return S.tab==='files'?visible():S.files}
+function order(){return S.files}
 function next(auto){
  if(S.src==='radio'){const l=S.stations.length?S.stations:S.mine,i=l.findIndex(s=>s.id===S.curSt?.id);if(l.length)playStation(l[(i+1)%l.length]);return}
  const l=order();if(!l.length)return;let i=l.findIndex(f=>f.id===S.cur);

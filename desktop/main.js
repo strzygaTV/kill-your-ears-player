@@ -8,7 +8,7 @@ const fs = require('fs');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) { }
 const path = require('path');
-const URL = 'https://strzygatv.github.io/kill-your-ears-player/#radio';
+const START_URL = 'https://strzygatv.github.io/kill-your-ears-player/#radio';
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
 let win, tray, quitting = false;
@@ -77,10 +77,70 @@ function icyDemux(body, metaint, key) {
     cancel() { try { rd.cancel(); } catch (e) { } }
   });
 }
+
+// Pliki z dysku dla eksploratora muzyki: kyes://fs/ls?p=<folder>, kyes://fs/all?p=<folder>, kyes://fs/f?p=<plik>
+const AUDX = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|webm)$/i;
+const MIME = { mp3: 'audio/mpeg', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', webm: 'audio/webm' };
+const jres = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
+const cmpPl = (a, b) => a.localeCompare(b, 'pl', { numeric: true, sensitivity: 'base' });
+const skip = n => n.startsWith('.') || n.startsWith('$') || /^(System Volume Information|node_modules)$/i.test(n);
+async function kyeFs(q, req) {
+  const p = q.searchParams.get('p') || '', fsp = fs.promises;
+  if (q.pathname === '/ls') {
+    if (!p) {
+      const dirs = [];
+      for (const [n, k] of [['Muzyka', 'music'], ['Pobrane', 'downloads'], ['Pulpit', 'desktop'], ['Folder domowy', 'home']]) { try { const x = app.getPath(k); if (fs.existsSync(x)) dirs.push({ n, p: x, k: 'place' }); } catch (e) { } }
+      if (process.platform === 'win32') { for (let c = 67; c <= 90; c++) { const d = String.fromCharCode(c) + ':\\'; try { if (fs.existsSync(d)) dirs.push({ n: 'Dysk ' + d.slice(0, 2), p: d, k: 'drive' }); } catch (e) { } } }
+      else dirs.push({ n: 'Dysk /', p: '/', k: 'drive' });
+      return jres({ p: '', up: null, dirs, files: [] });
+    }
+    const ents = await fsp.readdir(p, { withFileTypes: true });
+    const dirs = [], files = [];
+    for (const e of ents) {
+      if (skip(e.name)) continue;
+      const fp = path.join(p, e.name);
+      let isDir = e.isDirectory(), isFile = e.isFile();
+      if (e.isSymbolicLink()) { try { const s = await fsp.stat(fp); isDir = s.isDirectory(); isFile = s.isFile(); } catch (x) { continue; } }
+      if (isDir) dirs.push({ n: e.name, p: fp });
+      else if (isFile && AUDX.test(e.name)) { let s = 0; try { s = (await fsp.stat(fp)).size; } catch (x) { } files.push({ n: e.name, p: fp, s }); }
+    }
+    dirs.sort((a, b) => cmpPl(a.n, b.n)); files.sort((a, b) => cmpPl(a.n, b.n));
+    const up = path.dirname(p) === p ? '' : path.dirname(p);
+    return jres({ p, up, dirs, files });
+  }
+  if (q.pathname === '/all') {
+    const out = [];
+    const walk = async (d, depth) => {
+      if (out.length >= 20000 || depth > 16) return;
+      let ents; try { ents = await fsp.readdir(d, { withFileTypes: true }); } catch (e) { return; }
+      const fl = ents.filter(e => e.isFile() && AUDX.test(e.name)).map(e => e.name).sort(cmpPl);
+      for (const n of fl) out.push({ p: path.join(d, n), s: 0 });
+      const dl = ents.filter(e => e.isDirectory() && !skip(e.name)).map(e => e.name).sort(cmpPl);
+      for (const n of dl) await walk(path.join(d, n), depth + 1);
+    };
+    await walk(p, 0);
+    return jres({ p, files: out });
+  }
+  if (q.pathname === '/f') {
+    if (!AUDX.test(p)) return new Response('no', { status: 403 });
+    const st = await fsp.stat(p), size = st.size;
+    const ext = (p.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+    const h = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+    let a = 0, b = size - 1, status = 200;
+    if (q.searchParams.has('a')) { a = Math.max(0, +q.searchParams.get('a') || 0); b = Math.min(size, +q.searchParams.get('b') || size) - 1; }
+    else { const rg = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || ''); if (rg) { if (rg[1] === '') { a = Math.max(0, size - +rg[2]); } else { a = +rg[1]; if (rg[2] !== '') b = Math.min(size - 1, +rg[2]); } status = 206; h['Content-Range'] = 'bytes ' + a + '-' + b + '/' + size; } }
+    if (b < a) { h['Content-Length'] = '0'; return new Response('', { status, headers: h }); }
+    h['Content-Length'] = String(b - a + 1);
+    const { Readable } = require('stream');
+    return new Response(Readable.toWeb(fs.createReadStream(p, { start: a, end: b })), { status, headers: h });
+  }
+  return new Response('bad', { status: 400 });
+}
 function kyeProto() {
   protocol.handle('kyes', async req => {
     try {
       const q = new URL(req.url), u = q.searchParams.get('u') || '';
+      if (q.hostname === 'fs') return await kyeFs(q, req);
       if (q.hostname === 'meta') return new Response(JSON.stringify({ t: icyTitles.get(u) || '' }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
       if (!/^https?:\/\//i.test(u)) return new Response('bad', { status: 400 });
       const icy = q.searchParams.get('icy') === '1';
@@ -115,7 +175,7 @@ function create() {
     h['Access-Control-Allow-Origin'] = ['*'];
     cb({ responseHeaders: h });
   });
-  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeIcy2/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeIcy2/1 KyeFs/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
@@ -125,7 +185,7 @@ function create() {
   win.on('hide', () => bg(true)); win.on('minimize', () => bg(true)); win.on('show', () => bg(false)); win.on('restore', () => bg(false));
   win.on('minimize', e => { if (tcfg.minToTray && tray) { e.preventDefault(); win.hide(); } });
   win.on('close', e => { if (!quitting && tcfg.closeToTray && tray) { e.preventDefault(); win.hide(); } });
-  win.loadURL(URL);
+  win.loadURL(START_URL);
 }
 app.on('second-instance', show);
 app.on('before-quit', () => { quitting = true; });
