@@ -255,9 +255,28 @@ public class KyeService extends MediaLibraryService {
             try { player.setWakeMode(radio ? C.WAKE_MODE_NETWORK : C.WAKE_MODE_LOCAL); } catch (Exception e) { }
             if (j.optString("kind").equals("radio")) remember(j);
             retries = 0; icy = ""; cur = it;
+            if (radio) { player.setRepeatMode(Player.REPEAT_MODE_OFF); player.setShuffleModeEnabled(false); }
             player.setMediaItem(it);
             player.prepare();
             player.play();
+        } catch (Exception e) { send("{\"st\":\"error\",\"msg\":\"bad\"}"); }
+    }
+
+    /** Cała lista utworów naraz: telefon sam przechodzi do następnego, także przy wygaszonym ekranie. */
+    void queue(String json) {
+        try {
+            JSONObject o = new JSONObject(json); JSONArray a = o.getJSONArray("items");
+            ArrayList<MediaItem> l = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) { JSONObject j = a.getJSONObject(i); l.add(build(j.optString("id"), j.optString("uri"), j.optString("title"), j.optString("sub"), "", false)); }
+            if (l.isEmpty()) return;
+            try { player.setWakeMode(C.WAKE_MODE_LOCAL); } catch (Exception e) { }
+            retries = 0; icy = "";
+            int at = Math.max(0, Math.min(l.size() - 1, o.optInt("index", 0)));
+            player.setMediaItems(l, at, 0); cur = l.get(at);
+            int rep = o.optInt("rep", 0);
+            player.setRepeatMode(rep == 2 ? Player.REPEAT_MODE_ONE : rep == 1 ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF);
+            player.setShuffleModeEnabled(o.optBoolean("shuf", false));
+            player.prepare(); player.play();
         } catch (Exception e) { send("{\"st\":\"error\",\"msg\":\"bad\"}"); }
     }
 

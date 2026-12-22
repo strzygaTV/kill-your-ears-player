@@ -67,6 +67,9 @@ public class MainActivity extends Activity {
             web.postDelayed(() -> { if (KyeService.inst != null && KyeService.inst.player != null) f.accept(KyeService.inst); }, 400);
         }); }
         @JavascriptInterface public void nplay(String json) { svc(k -> k.play(json)); }
+        @JavascriptInterface public void nqueue(String json) { svc(k -> k.queue(json)); }
+        @JavascriptInterface public void nindex(int i) { svc(k -> { try { k.player.seekTo(i, 0); k.player.prepare(); k.player.play(); } catch (Exception e) { } }); }
+        @JavascriptInterface public void nmode(int rep, boolean shuf) { svc(k -> { k.player.setRepeatMode(rep == 2 ? androidx.media3.common.Player.REPEAT_MODE_ONE : rep == 1 ? androidx.media3.common.Player.REPEAT_MODE_ALL : androidx.media3.common.Player.REPEAT_MODE_OFF); k.player.setShuffleModeEnabled(shuf); }); }
         @JavascriptInterface public void npause() { svc(k -> k.player.pause()); }
         @JavascriptInterface public void nresume() { svc(k -> { if (k.player.getPlaybackState() == androidx.media3.common.Player.STATE_IDLE) k.player.prepare(); k.player.play(); }); }
         @JavascriptInterface public void nstop() { svc(k -> k.player.stop()); }
@@ -87,15 +90,17 @@ public class MainActivity extends Activity {
             String[] cols = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.SIZE,
                 MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM,
                 MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.YEAR, MediaStore.Audio.Media.TRACK,
-                rel ? MediaStore.Audio.Media.RELATIVE_PATH : MediaStore.Audio.Media.DATA };
+                rel ? MediaStore.Audio.Media.RELATIVE_PATH : MediaStore.Audio.Media.DATA, rel ? MediaStore.Audio.Media.VOLUME_NAME : MediaStore.Audio.Media._ID };
+            java.util.Map<String, String> vols = volNames();
             try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, null, null, null)) {
                 while (c != null && c.moveToNext()) {
                     String name = c.getString(1);
                     if (name == null) continue;
                     String path = c.getString(9);
                     if (path == null) path = "";
-                    if (!rel) { int k = path.lastIndexOf('/'); path = k > 0 ? path.substring(0, k) : ""; path = path.replaceFirst("^/storage/emulated/0/?", "").replaceFirst("^/storage/[^/]+/?", "Karta SD/"); }
+                    if (!rel) { int k = path.lastIndexOf('/'); path = k > 0 ? path.substring(0, k) : ""; path = path.replaceFirst("^/storage/emulated/0/?", "").replaceFirst("^/storage/[^/]+/?", "Pendrive lub karta/"); }
                     path = path.replaceAll("/+$", "");
+                    if (rel) { String vn = c.getString(10); if (vn != null && !vn.equals("external_primary") && !vn.equals("external")) { String d = vols.get(vn); path = (d == null ? "Pendrive " + vn : d) + (path.isEmpty() ? "" : "/" + path); } }
                     JSONObject o = new JSONObject();
                     o.put("i", c.getLong(0)); o.put("n", name); o.put("s", c.getLong(2)); o.put("p", path);
                     o.put("t", c.getString(3)); o.put("a", c.getString(4)); o.put("l", c.getString(5));
@@ -106,6 +111,21 @@ public class MainActivity extends Activity {
             final String js = "window.__kyeLib&&window.__kyeLib(" + a.toString() + ")";
             runOnUiThread(() -> web.evaluateJavascript(js, null));
         }).start();
+    }
+
+    /** Nazwy pamięci USB / kart SD (np. „SanDisk”) dla folderów w eksploratorze muzyki. */
+    private java.util.Map<String, String> volNames() {
+        java.util.Map<String, String> m = new java.util.HashMap<>();
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getSystemService(STORAGE_SERVICE);
+                for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
+                    String n = v.getMediaStoreVolumeName(); if (n == null || v.isPrimary()) continue;
+                    String d = v.getDescription(this); m.put(n, (v.isRemovable() ? "💾 " : "") + (d == null ? n : d).replace('/', ' '));
+                }
+            }
+        } catch (Exception e) { }
+        return m;
     }
 
     static volatile String icyTitle = "", icyName = "";
@@ -452,7 +472,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+        // Najpierw strona: zamyka okno, wraca folder wyżej albo do poprzedniego ekranu. Dopiero gdy nie ma dokąd, chowa aplikację.
+        try {
+            web.evaluateJavascript("window.__kyeBack?String(window.__kyeBack()):'x'", v -> {
+                if (v != null && v.contains("true")) return;
+                if (v != null && v.contains("false")) { moveTaskToBack(true); return; }
+                if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+            });
+        } catch (Exception e) { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
     }
 
     /* Media3 pokazuje powiadomienie (mini player na belce i na ekranie blokady) dopiero,

@@ -322,6 +322,27 @@ html.tv .row .fv,html.tv .st .x{opacity:1!important;visibility:visible!important
 html[data-v=now] #lyrB{max-height:none}
 .wki h4{margin:10px 0 4px}#wkiB{font-size:13px;line-height:1.45;color:var(--dm)}#wkiB img{float:right;width:84px;height:84px;object-fit:cover;border-radius:8px;margin:0 0 6px 8px}
 #wkiB b{display:block;color:var(--tx,#fff);font-size:14px}#wkiB i{display:block;font-style:normal;margin-bottom:4px}#wkiB p{margin:0 0 4px}#wkiB a{color:var(--ac)}
+html.tv .mb,html.tv #vzWrap,html.tv #bRep,html.tv #bShuf,html.tv #bEqT,html.tv #bDrive,html.tv .tr .vol,html.tv .tr .met,html.tv .vnav [data-act=drive],html.tv #waveP,html.tv .tabs,html.tv #pF .note,html.tv #addF{display:none!important}
+html.tv .body{gap:12px;padding:12px 12px 0}
+html.tv .views,html.tv .main{gap:12px!important}
+html.tv .vnav{gap:6px;padding:8px}
+html.tv .vnav button{height:52px;font-size:16px;border-radius:12px}
+html.tv .vnav .tvBack{background:#1a2a4a;border:1px solid #3a6bc2;color:#cfe3ff;margin-bottom:6px}
+html.tv #secSrc,html.tv #secList,html.tv #secNow,html.tv .favbar,html.tv .vnav,html.tv .tr{border:2px solid #22355e!important;border-radius:16px!important;background:#0d1730!important;overflow:hidden}
+html.tv #secSrc:focus-within,html.tv #secList:focus-within,html.tv #secNow:focus-within,html.tv .favbar:focus-within,html.tv .vnav:focus-within,html.tv .tr:focus-within{border-color:#5fb0ff!important;box-shadow:0 0 0 3px rgba(95,176,255,.25),0 0 24px rgba(95,176,255,.15)!important}
+html.tv .row{height:48px}html.tv .row .tt b{font-size:16px}html.tv .row .tt span{font-size:13px}
+html.tv .lh,html.tv .exb{padding:10px}
+html.tv .exb button,html.tv .lh button,html.tv #pF>button,html.tv #rf button,html.tv .chips button{min-height:40px;font-size:15px}
+html.tv #rq,html.tv #flt{height:40px;font-size:15px}
+html.tv .tree li{padding:10px 8px;font-size:15px}
+html.tv .tr{margin:12px;padding:8px 12px}
+html.tv .tr .tb button{width:58px;height:50px}
+html.tv .np b{font-size:17px}html.tv .np span{font-size:13px}
+html.tv .row:focus,html.tv .tree li:focus,html.tv .st:focus{outline-offset:-3px!important}
+html.tv[data-v] #vzWrap,html.tv .fth,html.tv #favT,html.tv[data-v] #secNow #bEq{display:none!important}
+html.tv[data-v=now] #secNow .cover{max-width:190px}
+html.tv[data-v=now] #secNow .pb{grid-template-columns:190px 1fr!important;gap:10px 18px!important;overflow:auto;max-height:100%}
+html.tv #riT{font-size:22px}
 </style>
 </head>
 <body>
@@ -376,7 +397,7 @@ html[data-v=now] #lyrB{max-height:none}
     <input type="file" id="inD" webkitdirectory multiple class="hide">
     <h4>Miejsca</h4>
     <ul class="tree" id="tree"></ul>
-    <h4>Ulubione utwory</h4>
+    <h4 class="fth">Ulubione utwory</h4>
     <div id="favT"></div>
     <p class="note">Kliknij folder, żeby go otworzyć, a utwór, żeby grał razem z dalszymi z tego folderu. ▶ przy folderze gra cały folder. Kratki pozwalają zaznaczyć kilka folderów i plików naraz.</p>
     <p class="note">Gra MP3, OGG, FLAC, WAV, Opus, M4A/AAC. Możesz też upuścić pliki lub foldery na okno. Muzyka gra lokalnie i nigdzie nie jest wysyłana.</p>
@@ -753,7 +774,7 @@ async function exOpen(p){EX.mode='browse';EX.path=p;EX.list=null;EX.loading=true
  try{const L=await exLs(p);if(EX.path!==p)return;EX.list=L;store.set('exDir',p)}
  catch(e){if(EX.path!==p)return;EX.list={p,up:KFS&&p?'':null,dirs:[],files:[],err:1};msg('Nie mogę otworzyć tego folderu')}
  finally{EX.loading=false}renderTree();if(S.tab==='files')render()}
-const exRoot=()=>KFS?'Ten komputer':NAT?'Pamięć telefonu':'Dodane foldery';
+const TVM=/KyeTV\//.test(navigator.userAgent);const exRoot=()=>KFS?'Ten komputer':NAT?(TVM?'Pamięć i pendrive':'Pamięć telefonu'):'Dodane foldery';
 function exBarUpd(){const b=$('exBar'),on=S.tab==='files';b.classList.toggle('hide',!on);$('sort').closest('.sel').classList.toggle('hide',on&&EX.mode==='browse');if(!on)return;
  const n=EX.sel.size,L=EX.list,canAll=!!(L&&(L.files.length||L.dirs.length)&&(EX.path||!KFS));
  b.innerHTML=EX.mode==='browse'?`<button data-ea="up" ${L&&L.up!=null?'':'disabled'} title="Folder wyżej" aria-label="Folder wyżej">⬆</button><span class="exp" title="${esc(EX.path)}">${esc(EX.path||exRoot())}</span><button data-ea="all" ${canAll?'':'disabled'} title="Gra wszystkie utwory z tego folderu i podfolderów">▶ Graj folder</button>${n?`<button data-ea="sel" class="on">▶ Graj zaznaczone (${n})</button><button data-ea="add" title="Dopisz zaznaczone na koniec kolejki">+ Do kolejki</button><button data-ea="clr" title="Odznacz wszystko" aria-label="Odznacz wszystko">✕</button>`:''}<button data-ea="q" title="Lista utworów, które teraz grają">Kolejka (${S.files.length})</button>`
@@ -788,7 +809,7 @@ var bgRun=false;async function bgTags(){if(bgRun)return;bgRun=true;try{for(let i
  if(i%8===7){later();await new Promise(r=>setTimeout(r,30))}}}finally{bgRun=false;later()}}
 function exAddPool(list){S.pool=S.pool||[];const fs=[...list].filter(f=>AUD.test(f.name)||/^audio\//.test(f.type));for(const f of fs)S.pool.push(f);EX.pool=null;return fs}
 function exShowAdded(fs){if(!fs.length){msg('Brak plików audio w wyborze');return}const p0=fs[0].webkitRelativePath||fs[0]._p||fs[0].name,top=p0.includes('/')?p0.split('/')[0]:'';S.folder='';if(S.tab!=='files')setTab('files');exOpen(top);msg('Dodano '+fs.length+' plików · kliknij utwór albo ▶ Graj folder')}
-$('addD').textContent=KFS?'Ten komputer':NAT?'Odśwież muzykę z telefonu':'Dodaj folder…';$('addF').classList.toggle('hide',!!(KFS||NAT));
+$('addD').textContent=KFS?'Ten komputer':NAT?(TVM?'Odśwież listę muzyki (pamięć i pendrive)':'Odśwież muzykę z telefonu'):'Dodaj folder…';$('addF').classList.toggle('hide',!!(KFS||NAT));
 if(KFS){exLs('').then(()=>renderTree()).catch(()=>{});const q=store.get('exQ',[]);if(q.length)setTimeout(()=>addFiles(q.map(p=>new UFile(p,0)),{quiet:true,keep:true}),400)}
 else{EX.places=[{n:exRoot(),p:'',k:'place'}];
  if(NAT&&store.get('exQn',null))setTimeout(async()=>{const ids=store.get('exQn',[]);if(!ids.length)return;const lib=await natLibC();if(!lib)return;const m=new Map(lib.map(o=>[o.i,o]));const fs=ids.map(i=>m.get(i)).filter(Boolean).map(o=>new NFile(o));if(fs.length)addFiles(fs,{quiet:true,keep:true})},600)}
@@ -849,9 +870,11 @@ function info(t,s,meta,img){clearTimeout(lyrT);lyrT=setTimeout(lyrUpd,500);if(im
  if(img){const i=new Image();i.alt='';i.onload=()=>{c.innerHTML='';c.append(i)};i.src=img}}
 function halt(){fa.pause();raC.pause();raP.pause();for(const a of [raC,raP]){a.removeAttribute('src');a.load()}}
 function stop(){halt();if(S.src==='file'&&fa.src)fa.currentTime=0;setMode('stop');S.el=null;conn('');setT('buf','');render();renderMine()}
+var nqSig='';
 async function playFile(it){
  if(!it)return;initCtx();ctx&&ctx.state==='suspended'&&ctx.resume();
- halt();S.src='file';S.cur=it.id;S.el=fa;S.meta='';peaks=it.peaks||null;if(fa.src!==it.url)fa.src=it.url;if(NE){fa._item={kind:'file',id:'f:'+(it.nid||it.id),uri:it.url,title:it.title,sub:it.artist||it.album||'',art:''};fa._loaded=false}
+ halt();S.src='file';S.cur=it.id;S.el=fa;S.meta='';peaks=it.peaks||null;if(fa.src!==it.url)fa.src=it.url;if(NE){fa._item={kind:'file',id:'f:'+(it.nid||it.id),uri:it.url,title:it.title,sub:it.artist||it.album||'',art:''};fa._loaded=false;const qi=S.files.indexOf(it);
+  if(KyeNative.nqueue&&qi>=0){const sig=S.files.map(f=>f.id).join(',');if(sig===nqSig)KyeNative.nindex(qi);else{nqSig=sig;KyeNative.nqueue(JSON.stringify({items:S.files.map(f=>({id:'f:'+(f.nid||f.id),uri:f.url,title:f.title,sub:f.artist||f.album||''})),index:qi,rep:C.rep,shuf:!!C.shuf}))}fa._loaded=true;fa._pos=0;fa._t=performance.now()}}
  const kb=it.dur?Math.round(it.size*8/it.dur/1000):0;
  $('fmt').textContent=[it.ext,kb?kb+' kb/s':'',it.sr?(it.sr/1000).toLocaleString('pl-PL',{maximumFractionDigits:1})+' kHz':''].filter(Boolean).join(', ');setT('buf','');
  info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · ')||it.file.name,it.pic||it.cover);
@@ -938,6 +961,7 @@ window.__kyeEv=e=>{if(!NE)return;
   else if(e.st==='buffering'&&S.mode!=='pause'&&S.mode!=='stop')conn(e.retry?'Łączenie… ('+e.retry+')':'Buforowanie…','wait');
   else if(e.st==='error'&&S.mode!=='pause'){conn('Błąd','err');setMode('stop');msg('Stacja nie odpowiada. Wybierz inną.')}
   if(e.icy)setMeta(e.icy);return}
+ if(S.src==='file'&&/^f:/.test(e.id||'')){const cu=S.files.find(f=>f.id===S.cur),cid=cu?'f:'+(cu.nid||cu.id):'';if(e.id!==cid){const it=S.files.find(f=>'f:'+(f.nid||f.id)===e.id);if(it){S.cur=it.id;fa._dur=e.dur>0?e.dur/1000:NaN;info(it.title,it.artist||it.album||'',[it.album,it.year,it.dir].filter(Boolean).join(' · '),it.pic||it.cover);if(!it.pic&&!it.cover)wantCover(it,true);render();renderMine()}}}
  if(S.src==='file'){if(e.st==='ended'&&S.mode==='play')fa.onended&&fa.onended();else if(e.st==='error'&&S.mode==='play')fa.onerror&&fa.onerror()}};
 let wdT=0,wdPos=-1,wdN=0,rcN=0,rcAt=0;
 function reconnect(why){const now=Date.now();if(now-rcAt>120000)rcN=0;if(rcN>=4||!S.curSt)return false;rcN++;rcAt=now;const st=S.curSt;msg('Wznawiam stację ('+why+')…');conn('Łączenie…','wait');setTimeout(()=>{if(S.curSt===st&&S.mode!=='pause'&&S.mode!=='stop')playStation(st)},1200);return true}
@@ -971,7 +995,7 @@ function toggle(){
 }
 const seek=d=>{if(S.src==='file'&&fa.duration)fa.currentTime=Math.max(0,Math.min(fa.duration-.1,fa.currentTime+d))};
 $('bPlay').onclick=toggle;$('bStop').onclick=stop;$('bNext').onclick=()=>next(false);$('bPrev').onclick=prev;
-$('bShuf').onclick=()=>{C.shuf=!C.shuf;applyCfg()};$('bRep').onclick=()=>{C.rep=(C.rep+1)%3;applyCfg();msg($('bRep').title)};
+const nMode=()=>{if(NE&&KyeNative.nmode)KyeNative.nmode(C.rep,!!C.shuf)};$('bShuf').onclick=()=>{C.shuf=!C.shuf;applyCfg();nMode()};$('bRep').onclick=()=>{C.rep=(C.rep+1)%3;applyCfg();msg($('bRep').title);nMode()};
 $('vol').oninput=e=>{C.vol=+e.target.value;C.mute=false;applyCfg()};
 
 /* ---------- dialogs ---------- */
@@ -1476,7 +1500,8 @@ if(!IN_APP&&/Android/i.test(navigator.userAgent)&&matchMedia('(display-mode: sta
 /* ---------- widoki (osobne ekrany) ---------- */
 const VH={radio:'radio',files:'pliki',fav:'ulubione',now:'teraz'};
 function navMark(){document.querySelectorAll('.vnav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===R.dataset.v))}
-function setView(v){if(!VH[v])v='radio';R.dataset.v=v;store.set('view',v);if(v==='radio'&&S.tab!=='radio')setTab('radio');else if(v==='files'&&S.tab!=='files')setTab('files');
+var vStack=[],vBack=false;
+function setView(v){if(!VH[v])v='radio';if(!vBack&&R.dataset.v&&R.dataset.v!==v){vStack.push(R.dataset.v);if(vStack.length>20)vStack.shift()}R.dataset.v=v;store.set('view',v);if(v==='radio'&&S.tab!=='radio')setTab('radio');else if(v==='files'&&S.tab!=='files')setTab('files');
  if(location.hash.slice(1)!==VH[v])try{history.replaceState(history.state,'','#'+VH[v])}catch(e){}
  navMark();kick();if(window.trMeasure)setTimeout(trMeasure,60);if(v==='fav')renderFavBar();scrollTo(0,0)}
 {const _st=setTab;setTab=function(t){_st(t);const v=R.dataset.v;if(v==='radio'||v==='files'){R.dataset.v=t==='radio'?'radio':'files';store.set('view',R.dataset.v);navMark()}else if(v&&location.hash.slice(1)!==VH[v])try{history.replaceState(history.state,'','#'+VH[v])}catch(e){}}}
@@ -1486,11 +1511,22 @@ C.favList=true;
 {const h=location.hash.slice(1),hv=Object.keys(VH).find(k=>VH[k]===h);setView(hv||store.get('view','radio'))}
 requestAnimationFrame(loop);
 
+
+/* Wstecz (pilot, przycisk Wstecz w telefonie, przycisk ← na TV): okno → menu → folder wyżej → poprzedni ekran */
+window.__kyeBack=()=>{
+ if(document.querySelector('.ov')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true}
+ if(ddEl){closeDD();return true}
+ const a=document.activeElement;if(a&&a.matches&&a.matches('input:not([type=range]):not([type=checkbox]),textarea')){a.blur();return true}
+ if(R.dataset.v==='files'){if(EX.mode==='queue'){EX.mode='browse';S.folder='';renderTree();render();return true}if(EX.path&&EX.list&&EX.list.up!=null){exOpen(EX.list.up);return true}}
+ const go=v=>{vBack=true;try{setView(v)}finally{vBack=false}return true};
+ while(vStack.length){const v=vStack.pop();if(v!==R.dataset.v)return go(v)}
+ if(R.dataset.v!=='radio')return go('radio');
+ return false};
 /* ---------- Telewizor (Google TV / Android TV): pilot = strzałki + OK ---------- */
 const TV=/KyeTV\//.test(navigator.userAgent)||/[?&#]tv=1\b/.test(location.href);
 if(TV){
  document.documentElement.classList.add('tv');
- const SEL='button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"]),.row,.st,.kn';
+ const SEL='button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"]),.row,.st,.kn,.tree li,#lyrB,#wkiB';
  const box=el=>{if(el.disabled||el.closest('[hidden],.hide'))return null;const r=el.getBoundingClientRect();if(r.width<4||r.height<4)return null;const cs=getComputedStyle(el);if(cs.visibility==='hidden'||+cs.opacity===0)return null;return r};
  const scope=()=>{const o=[...document.querySelectorAll('.ov')].pop();return o||document};
  const cands=()=>[...scope().querySelectorAll(SEL)].map(el=>[el,box(el)]).filter(x=>x[1]);
@@ -1499,21 +1535,26 @@ if(TV){
  function move(dir){
   const a=document.activeElement,c=cands(),ab=a&&a!==document.body&&c.find(x=>x[0]===a);if(!ab){tvRestore();return}
   const r=ab[1],cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bv=1e9;
-  for(const[el,b]of c){if(el===a||a.contains(el)&&dir[1]!==0)continue;const x=b.left+b.width/2,y=b.top+b.height/2;
+  const ar=a.closest('.row'),inCtl=ar&&ar!==a;
+  for(const[el,b]of c){if(el===a||a.contains(el)&&dir[1]!==0)continue;{const er=el.closest('.row');if(er&&er!==el&&er!==ar&&!inCtl)continue}const x=b.left+b.width/2,y=b.top+b.height/2;
    let p,o,ov;if(dir[0]){p=(x-cx)*dir[0];if(dir[0]>0?b.left<r.right-2&&x<=cx+2:b.right>r.left+2&&x>=cx-2)continue;o=Math.abs(y-cy);ov=Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top)}
    else{p=(y-cy)*dir[1];if(dir[1]>0?b.top<r.bottom-2&&y<=cy+2:b.bottom>r.top+2&&y>=cy-2)continue;o=Math.abs(x-cx);ov=Math.min(b.right,r.right)-Math.max(b.left,r.left)}
-   if(p<=0)continue;const v=p+o*(ov>0?.3:2.5);if(v<bv){bv=v;best=el}}
+   if(p<=0)continue;let v=p+o*(ov>0?.3:2.5);if(el===ar)v*=.2;if(v<bv){bv=v;best=el}}
   if(best)foc(best);else if(dir[1]){const sc=a.closest('.views,.lanes,.dlg,#lanes')||document.scrollingElement;sc.scrollBy({top:dir[1]*120})}}
  document.addEventListener('keydown',e=>{kick();
-  const k=e.key,t=e.target,txt=t.matches&&t.matches('input:not([type=range]),textarea');
+  const k=e.key,t=e.target,txt=t.matches&&t.matches('input:not([type=range]):not([type=checkbox]),textarea');
+  if((k==='GoBack'||k==='BrowserBack'||k==='Escape'||(k==='Backspace'&&!txt))&&e.isTrusted){if(window.__kyeBack()){e.preventDefault();e.stopPropagation()}return}
   if(k==='MediaPlayPause'){e.preventDefault();toggle();return}if(k==='MediaTrackNext'){e.preventDefault();next(false);return}if(k==='MediaTrackPrevious'){e.preventDefault();prev();return}
   const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k];
+  if(D&&D[1]&&(t.id==='lyrB'||t.id==='wkiB')){const before=t.scrollTop;t.scrollTop+=D[1]*90;if(t.scrollTop!==before){e.preventDefault();e.stopPropagation();return}}
   if(D){if(txt&&D[0])return;if(txt&&t.closest('.ov')&&t.onkeydown)return;if((t.type==='range'||t.closest&&t.closest('.kn'))&&D[0])return;if(t.tagName==='SELECT'&&D[1]&&false)return;
    e.preventDefault();e.stopPropagation();move(D);return}
+  if(k==='Enter'&&t.matches&&t.matches('input[type=checkbox]')){e.preventDefault();e.stopPropagation();t.click();return}
   if((k==='Enter'||k===' ')&&!txt&&t!==document.body&&!t.matches('button,a[href],input,select,textarea')){e.preventDefault();if(!t.matches('.row'))e.stopPropagation();t.click();return}
  },true);
- let lastSel='';function tvRestore(){let el=null;try{el=lastSel&&scope().querySelector(lastSel)}catch(e){}if(el&&box(el))foc(el);else first()}document.addEventListener('focusin',e=>{const t=e.target;const at=['data-id','data-i','data-ft','data-v','data-act','data-fav','data-favt','id'].find(x=>t.getAttribute&&t.getAttribute(x));lastSel=at?(at==='id'?'#'+CSS.escape(t.id):t.tagName.toLowerCase()+'['+at+'="'+CSS.escape(t.getAttribute(at))+'"]'):''},true);
+ let lastSel='';let lastZone='';function tvRestore(){let el=null;try{el=lastSel&&scope().querySelector(lastSel)}catch(e){}if(el&&box(el)){foc(el);return}if(lastZone){const z=document.getElementById(lastZone),r=z&&[...z.querySelectorAll('.row,.st,li,button')].find(x=>box(x));if(r){foc(r);return}}first()}document.addEventListener('focusin',e=>{const t=e.target;{const z=t.closest&&t.closest('#lanes,#tree,#favBar,#mine');lastZone=z?z.id:''}const at=['data-id','data-i','data-ft','data-v','data-act','data-fav','data-favt','id'].find(x=>t.getAttribute&&t.getAttribute(x));lastSel=at?(at==='id'?'#'+CSS.escape(t.id):t.tagName.toLowerCase()+'['+at+'="'+CSS.escape(t.getAttribute(at))+'"]'):''},true);
  new MutationObserver(()=>{const a=document.activeElement;if(!a||a===document.body||!a.isConnected||!box(a))setTimeout(()=>{const b=document.activeElement;if(b&&b!==document.body&&box(b))return;tvRestore()},60)}).observe(document.body,{childList:true,subtree:true});
+ {const nv=document.querySelector('.vnav');if(nv&&!nv.querySelector('.tvBack')){const b=document.createElement('button');b.className='tvBack';b.innerHTML='<i>←</i><span>Wstecz</span>';b.onclick=e=>{e.stopPropagation();window.__kyeBack()};nv.prepend(b)}}
  setTimeout(first,300);
 }
 }
