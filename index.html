@@ -23,6 +23,14 @@
 :root[data-skin=navy]{--bg:#0A1020;--pn:#111B30;--bt:#1A2A47;--ln:#050912;--ac:#3D8BFF;--acd:#1F4C94;--on:#fff;--tx:#E2EBFA;--dm:#8798B8;--wv:#7DB2FF;--grn:#3FC79A}
 :root[data-skin=navy] body{background:radial-gradient(120% 80% at 50% -10%,#16274a 0%,#0A1020 55%,#070b16 100%) fixed}
 :root[data-skin=future]{--bg:#06080C;--pn:#0D1118;--bt:#161D28;--ln:#000;--ac:#22D3EE;--acd:#0D5966;--on:#041014;--tx:#E9F6FB;--dm:#8DA6B3;--wv:#7FE8F8}
+:root[data-skin=stoner]{--bg:#140D09;--pn:#20150E;--bt:#33231A;--ln:#0A0604;--ac:#E0782A;--acd:#7A3A12;--on:#1A0E06;--tx:#EFDDBF;--dm:#B79C7A;--wv:#F2B66B;--grn:#9DB04A;--amb:#E8A93A}
+:root[data-skin=stoner] body{background:radial-gradient(70% 45% at 15% 110%,#5a230c88 0%,transparent 70%),radial-gradient(60% 40% at 90% -5%,#4a1f5a66 0%,transparent 70%),linear-gradient(180deg,#1b100b 0%,#120a07 60%,#0c0705 100%) fixed}
+:root[data-skin=stoner] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147480000;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root[data-skin=stoner] h3,:root[data-skin=stoner] h4,:root[data-skin=stoner] .vnav button,:root[data-skin=stoner] .tabs button{font-family:Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;letter-spacing:.06em;font-weight:400;text-transform:uppercase}
+:root[data-skin=stoner] button{border-radius:2px}
+:root[data-skin=stoner] .lcd{background:#0d0703;border-color:#3a2414;color:#FFB45A;text-shadow:0 0 8px #ff8a2a88}:root[data-skin=stoner] .lcd small{color:#c98a4a}
+:root[data-skin=stoner] .vnav,:root[data-skin=stoner] .lanes{border-color:#4a2e1c}
+:root[data-skin=stoner] .row.cur{box-shadow:inset 3px 0 0 var(--ac),inset 0 0 24px #e0782a22}
 :root.hc{--bg:#000;--pn:#000;--bt:#141414;--ln:#fff;--tx:#fff;--dm:#e6e6e6;--wv:#fff;color-scheme:dark}
 :root.cb{--grn:#4DA3FF;--red:#FF8A1F}
 *{box-sizing:border-box;min-width:0}
@@ -346,6 +354,64 @@ html.tv #riT{font-size:22px}
 </style>
 </head>
 <body>
+<div id="kyeSplash" aria-hidden="true">
+<style>
+#kyeSplash{position:fixed;inset:0;z-index:2147483000;background:#070504;overflow:hidden;display:grid;place-items:center;transition:opacity .5s ease;cursor:pointer}
+#kyeSplash.out{opacity:0;pointer-events:none}
+#kyeSplash .hz{position:absolute;inset:-30%;background:radial-gradient(40% 35% at 30% 60%,rgba(214,110,30,.38),transparent 70%),radial-gradient(35% 30% at 72% 40%,rgba(120,40,160,.30),transparent 70%),radial-gradient(60% 40% at 50% 110%,rgba(170,60,10,.45),transparent 70%);filter:blur(30px);animation:ksDrift 6s ease-in-out infinite alternate}
+@keyframes ksDrift{to{transform:translate(4%,-3%) rotate(4deg) scale(1.08)}}
+#kyeSplash .gr{position:absolute;inset:0;opacity:.22;mix-blend-mode:overlay;animation:ksGrain .4s steps(3) infinite}
+@keyframes ksGrain{0%{transform:translate(0,0)}33%{transform:translate(-2%,1%)}66%{transform:translate(1%,-2%)}}
+#kyeSplash .vg{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%)}
+#kyeSplash svg.t{position:relative;width:min(92vw,980px);height:auto;overflow:visible}
+#kyeSplash .slam{transform-origin:50% 50%;animation:ksSlam .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes ksSlam{0%{transform:scale(2.2);opacity:0;filter:blur(6px)}60%{opacity:1;filter:blur(0)}100%{transform:scale(1)}}
+#kyeSplash .shake{animation:ksShake .35s .5s linear both}
+@keyframes ksShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+#kyeSplash .crk{stroke-dasharray:900;stroke-dashoffset:900;animation:ksCrack .28s .55s ease-out forwards}
+@keyframes ksCrack{to{stroke-dashoffset:0}}
+#kyeSplash .shd{opacity:0;animation:ksShard .9s .58s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes ksShard{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+#kyeSplash .sub{opacity:0;animation:ksSub .5s .85s ease-out forwards}
+@keyframes ksSub{from{opacity:0;letter-spacing:.9em}to{opacity:1;letter-spacing:.55em}}
+#kyeSplash .spl{transform-origin:990px 50px;animation:ksStab .22s .42s cubic-bezier(.5,0,1,.6) both}
+@keyframes ksStab{from{transform:translate(380px,-210px);opacity:0}to{transform:translate(0,0);opacity:1}}
+#kyeSplash .glow{animation:ksGlow 1.6s .6s ease-in-out infinite alternate}
+@keyframes ksGlow{from{opacity:.35}to{opacity:.8}}
+@media (prefers-reduced-motion:reduce){#kyeSplash *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+<div class="hz"></div>
+<svg class="gr" width="100%" height="100%"><filter id="ksN"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.25"/></filter><rect width="100%" height="100%" filter="url(#ksN)"/></svg>
+<div class="vg"></div>
+<svg class="t" viewBox="0 0 1000 420" role="img" aria-label="KILL YOUR EARS">
+ <defs>
+  <linearGradient id="ksM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe6"/><stop offset=".38" stop-color="#b9b2a6"/><stop offset=".5" stop-color="#5d5852"/><stop offset=".62" stop-color="#a39a8c"/><stop offset=".82" stop-color="#c46a2a"/><stop offset="1" stop-color="#6e2a0c"/></linearGradient>
+  <filter id="ksR" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="3" result="s"/><feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.55" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
+  <filter id="ksG"><feGaussianBlur stdDeviation="14"/></filter>
+ </defs>
+ <g class="shake"><g class="slam">
+  <text class="glow" x="500" y="185" text-anchor="middle" font-family="Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif-condensed,'Arial Black',sans-serif" font-weight="900" font-size="170" fill="#e2641c" filter="url(#ksG)">KILL YOUR</text>
+  <text x="500" y="185" text-anchor="middle" font-family="Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif-condensed,'Arial Black',sans-serif" font-weight="900" font-size="170" letter-spacing="4" fill="url(#ksM)" stroke="#1a0d06" stroke-width="3" filter="url(#ksR)">KILL YOUR</text>
+  <text class="glow" x="500" y="335" text-anchor="middle" font-family="Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif-condensed,'Arial Black',sans-serif" font-weight="900" font-size="190" fill="#e2641c" filter="url(#ksG)">EARS</text>
+  <text x="500" y="335" text-anchor="middle" font-family="Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif-condensed,'Arial Black',sans-serif" font-weight="900" font-size="190" letter-spacing="14" fill="url(#ksM)" stroke="#1a0d06" stroke-width="3" filter="url(#ksR)">EARS</text>
+ </g></g>
+<g class="spl"><polygon points="995,30 905,72 918,76 820,128 838,130 735,186 748,190 660,238 672,240 596,272 664,255 657,262 742,224 736,232 830,182 826,190 915,140 908,150 1000,66" fill="#7a3f17" stroke="#140904" stroke-width="2.5" stroke-linejoin="bevel"/><polyline points="990,44 820,138 700,208 620,262" fill="none" stroke="#e8a060" stroke-width="1.6" opacity=".75"/><polyline points="985,58 860,124 760,182" fill="none" stroke="#3a1a08" stroke-width="1.2"/></g>
+ <polyline class="crk" points="300,30 335,95 318,120 372,170 351,205 410,250 392,284 446,330 431,362 470,410" fill="none" stroke="#070504" stroke-width="7" stroke-linejoin="bevel"/>
+ <polyline class="crk" points="300,30 335,95 318,120 372,170 351,205 410,250 392,284 446,330 431,362 470,410" fill="none" stroke="#ffb066" stroke-width="1.2" opacity=".8"/>
+ <g fill="#b9b2a6">
+  <polygon class="shd" style="--x:-140px;--y:-60px;--r:-220deg" points="372,170 380,160 395,172"/>
+  <polygon class="shd" style="--x:160px;--y:-90px;--r:300deg" points="351,205 362,198 358,214"/>
+  <polygon class="shd" style="--x:-90px;--y:110px;--r:180deg" points="410,250 424,244 418,262"/>
+  <polygon class="shd" style="--x:130px;--y:120px;--r:-260deg" points="392,284 400,276 406,292"/>
+  <polygon class="shd" style="--x:-180px;--y:20px;--r:140deg" points="335,95 346,90 341,104" fill="#c46a2a"/>
+  <polygon class="shd" style="--x:200px;--y:40px;--r:-120deg" points="446,330 458,326 452,342" fill="#c46a2a"/>
+ </g>
+ <text class="sub" x="500" y="392" text-anchor="middle" font-family="'Courier New',monospace" font-weight="700" font-size="22" fill="#d9a36a" letter-spacing=".55em">STRZYGATV · STONER · DOOM · METAL</text>
+</svg>
+<script>(function(){var s=document.getElementById('kyeSplash');if(!s)return;var once=false;try{once=sessionStorage.getItem('kyeSplash')==='1';sessionStorage.setItem('kyeSplash','1')}catch(e){}
+var off=localStorage.getItem('np.splashOff')==='true';if(once||off){s.remove();return}
+var done=function(){if(!s.isConnected)return;s.classList.add('out');setTimeout(function(){s.remove()},550)};s.addEventListener('click',done);addEventListener('keydown',done,{once:true});setTimeout(done,matchMedia('(prefers-reduced-motion: reduce)').matches?900:2300)})();</script>
+</div>
 <div class="app">
  <nav class="mb" id="mb">
   <button data-m="plik">Plik</button><button data-m="odtw">Odtwarzanie</button><button data-m="widok">Widok</button><button data-m="pomoc">Pomoc</button>
@@ -471,7 +537,7 @@ const HUES=['#E5484D','#D9A441','#3FBF8F','#3B82F6','#A970FF','#E86FB0','#2BB7C4
 const hue=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;return HUES[Math.abs(h)%HUES.length]};
 
 /* ---------- settings ---------- */
-const SKINS=[['min','Minimal NAPIERDALATOR'],['s1984','Studio 1984 – drewno, metal i bursztyn'],['blood','Krew i kość – death metal'],['light','Jasna – papier'],['analog','Analog NAPIERDALATOR'],['future','Futuristic – studio przyszłości'],['navy','Nocny granat – ciemna z niebieskim']];
+const SKINS=[['min','Minimal NAPIERDALATOR'],['stoner','Stoner – pustynia, rdza i dym'],['s1984','Studio 1984 – drewno, metal i bursztyn'],['blood','Krew i kość – death metal'],['light','Jasna – papier'],['analog','Analog NAPIERDALATOR'],['future','Futuristic – studio przyszłości'],['navy','Nocny granat – ciemna z niebieskim']];
 const C=Object.assign({waveOn:false,favList:true,eco:matchMedia('(pointer:coarse)').matches,skin:'min',scale:100,hc:false,cb:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,deck:false,vol:80,eq:[0,0,0],bal:0,viz:'analog',vizOn:true,geq:[0,-1,-3,-2,0,2,3,3,3,2],pre:-3,eqOn:true,preset:'Redmi Buds 8 Lite',mute:false,shuf:false,rep:0},store.get('cfg',{}));
 const save=()=>store.set('cfg',C);
 function applyCfg(){R.classList.toggle('eco',!!C.eco);{const w=document.getElementById('waveP');if(w)w.classList.toggle('hide',!C.waveOn)}cssC={};if(vuC)vuC.clear();kick();R.dataset.skin=C.skin;R.style.setProperty('--z',C.scale/100);R.classList.toggle('hc',C.hc);R.classList.toggle('cb',C.cb);R.classList.toggle('rm',C.rm);$('deck').classList.toggle('hide',!C.deck);$('vzWrap').classList.toggle('hide',!C.vizOn);document.querySelectorAll('[data-vz]').forEach(b=>b.classList.toggle('on',b.dataset.vz===C.viz));
@@ -1061,7 +1127,7 @@ const CMDS=()=>[
  {g:'plik',n:'Dodaj folder…',a:addFolder},{g:'plik',n:'Dodaj pliki…',a:()=>NAT?phoneLib():$('inF').click()},{g:'plik',n:'Wyczyść listę utworów',a:clearList},{g:'plik',n:'Synchronizacja ulubionych…',a:syncDlg},{g:'plik',n:'Skanuj kod QR z komputera',a:scanQR},
  {g:'odtw',n:S.mode==='play'?'Pauza':'Odtwarzaj',k:'Spacja',a:toggle},{g:'odtw',n:'Stop',a:stop},{g:'odtw',n:'Następny',k:'Ctrl+→',a:()=>next(false)},{g:'odtw',n:'Poprzedni',k:'Ctrl+←',a:prev},
  {g:'odtw',n:'Przewiń 5 s do przodu',k:'→',a:()=>seek(5)},{g:'odtw',n:'Przewiń 5 s do tyłu',k:'←',a:()=>seek(-5)},{g:'odtw',n:'Powtarzaj: '+['wyłączone','całą listę','jeden utwór'][C.rep],a:()=>{C.rep=(C.rep+1)%3;applyCfg()}},{g:'odtw',n:(C.shuf?'✓ ':'')+'Losowo',a:()=>{C.shuf=!C.shuf;applyCfg()}},{g:'odtw',n:(C.mute?'✓ ':'')+'Wycisz',a:()=>{C.mute=!C.mute;applyCfg()}},
- {g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
+ {g:'widok',n:(localStorage.getItem('np.splashOff')==='true'?'':'✓ ')+'Ekran startowy z logo',a:()=>{const o=localStorage.getItem('np.splashOff')==='true';localStorage.setItem('np.splashOff',String(!o))}},{g:'widok',h:'Skórka'},...SKINS.map(([id,n])=>({g:'widok',n:(C.skin===id?'✓ ':'')+'Skórka: '+n,a:()=>{C.skin=id;applyCfg()}})),
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
  {g:'widok',n:'🚗 Ekran jazdy',k:'J',a:()=>driveScreen()},{g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},{g:'widok',n:(C.eco?'✓ ':'')+'Oszczędzanie baterii',a:()=>{C.eco=!C.eco;applyCfg();msg(C.eco?'Oszczędzanie baterii: wskaźniki wolniej, mniej grzania':'Pełna płynność wskaźników')}},
  {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},{g:'widok',n:(C.waveOn?'✓ ':'')+'Analizator widma / fala dźwięku',k:'A',a:()=>{C.waveOn=!C.waveOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
