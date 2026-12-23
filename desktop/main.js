@@ -1,6 +1,8 @@
 // Okno aplikacji na Windows: ładuje zawsze najnowszą wersję z GitHub Pages,
 // a bez internetu otwiera wersję wbudowaną (odtwarzacz plików działa offline).
 const { app, BrowserWindow, shell, Menu, Tray, nativeImage, protocol, net } = require('electron');
+/* na zewnątrz tylko zwykłe strony i poczta */
+const otworzNaZewnatrz = url => { try { if (/^(https?|mailto):$/.test(new URL(url).protocol)) shell.openExternal(url); } catch (e) { } };
 // Stacje nadające tylko po HTTP: strona jest na HTTPS, więc Chromium by je blokował albo podmieniał na HTTPS.
 // Dźwięk idzie przez własny bezpieczny adres kyes://s/?u=<adres>, który pobiera strumień w tle.
 protocol.registerSchemesAsPrivileged([{ scheme: 'kyes', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true, bypassCSP: true } }]);
@@ -176,8 +178,8 @@ function create() {
     cb({ responseHeaders: h });
   });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeIcy2/1 KyeFs/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
+  win.webContents.setWindowOpenHandler(({ url }) => { otworzNaZewnatrz(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); otworzNaZewnatrz(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
   win.webContents.on('before-input-event', (e, i) => { if (i.key === 'F11' && i.type === 'keyDown') win.setFullScreen(!win.isFullScreen()); if (i.key === 'F5' && i.type === 'keyDown') win.webContents.reloadIgnoringCache(); });
   // Bateria laptopa: schowane okno nie rysuje wskaźników (muzyka gra dalej).

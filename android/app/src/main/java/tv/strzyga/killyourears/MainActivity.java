@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 String h = u.getHost();
-                if (h != null && h.endsWith("strzygatv.github.io")) return false;
+                if ("https".equals(u.getScheme()) && "strzygatv.github.io".equals(h)) return false;
                 if ("file".equals(u.getScheme())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
@@ -301,9 +301,15 @@ public class MainActivity extends Activity {
         });
         Uri in = getIntent() != null ? getIntent().getData() : null;
         if (in != null && quick(in, true)) { }
-        else if (in != null) web.loadUrl(in.toString());
+        else if (in != null) web.loadUrl(nasz(in) ? in.toString() : URL);
         else if (state != null) web.restoreState(state);
         else web.loadUrl(URL);
+    }
+
+    /** Z innych aplikacji otwieramy tylko własną stronę – obca nie dostanie mostka KyeNative. */
+    private static boolean nasz(Uri u) {
+        String p = u.getPath();
+        return "https".equals(u.getScheme()) && "strzygatv.github.io".equals(u.getHost()) && p != null && p.startsWith("/kill-your-ears-player");
     }
 
     /** Szybkie uruchomienie z nawigacji: killyourears://play (gra i wraca), killyourears://mini (gra + małe okienko). */
@@ -414,7 +420,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (i != null && i.getData() != null && !quick(i.getData(), false)) web.loadUrl(i.getData().toString());
+        if (i != null && i.getData() != null && !quick(i.getData(), false) && nasz(i.getData())) web.loadUrl(i.getData().toString());
     }
 
     @Override
