@@ -351,6 +351,14 @@ html.tv[data-v] #vzWrap,html.tv .fth,html.tv #favT,html.tv[data-v] #secNow #bEq{
 html.tv[data-v=now] #secNow .cover{max-width:190px}
 html.tv[data-v=now] #secNow .pb{grid-template-columns:190px 1fr!important;gap:10px 18px!important;overflow:auto;max-height:100%}
 html.tv #riT{font-size:22px}
+.xtools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.xtools button{height:34px;font-size:13px}.xtools button.rec,.xst.rec{color:#fff;background:#b3261e;border-color:#7a1a14}
+.xst{background:none;border:0;color:var(--tx);font:600 12px/1 inherit;padding:0 8px;height:auto;cursor:pointer;white-space:nowrap}.xst.rec{border-radius:3px;padding:2px 6px;animation:xBlink 1.2s steps(2) infinite}@keyframes xBlink{50%{opacity:.6}}
+.hst h4{margin:10px 0 4px}.hrow{display:flex;align-items:center;gap:6px;padding:4px 2px;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent)}.hrow .ht{font:600 11px Consolas,monospace;color:var(--dm);flex:none;width:38px}
+.hrow .hn{flex:1;display:flex;flex-direction:column;overflow:hidden}.hrow .hn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hrow .hn small{color:var(--dm);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow button{flex:none;height:26px;padding:0 6px;font-size:11px}.hrow.fav [data-hf]{color:var(--amb,#e8a93a)}.hlist{max-height:55vh;overflow:auto;margin:6px 0}.hlist h4{margin:10px 0 2px;color:var(--dm);font-size:11px;text-transform:uppercase}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin:8px 0}.xgrid button{height:40px;font-size:14px}.xgrid.days{grid-template-columns:repeat(7,1fr)}.xgrid.days button{height:36px}
+.xchk{display:flex;align-items:center;gap:6px;white-space:nowrap}.xchk.big{font-size:14px;margin:6px 0}.dlg label input[type=time]{height:32px;font-size:16px}
+html.tv .xtools button{height:52px;font-size:18px}html.tv .hrow{padding:8px 4px}html.tv .hrow button{height:40px;font-size:15px}
 </style>
 </head>
 <body>
@@ -1073,7 +1081,7 @@ const CMDS=()=>[
  {g:'widok',h:'Rozmiar interfejsu'},...[100,125,150,175,200].map(z=>({g:'widok',n:(C.scale===z?'✓ ':'')+'Rozmiar '+z+' %',a:()=>{C.scale=z;applyCfg()}})),
  {g:'widok',n:'🚗 Ekran jazdy',k:'J',a:()=>driveScreen()},{g:'widok',h:'Dostępność'},{g:'widok',n:(C.hc?'✓ ':'')+'Wysoki kontrast',a:()=>{C.hc=!C.hc;applyCfg()}},{g:'widok',n:(C.cb?'✓ ':'')+'Tryb dla daltonistów',a:()=>{C.cb=!C.cb;applyCfg()}},{g:'widok',n:(C.rm?'✓ ':'')+'Ograniczenie animacji',a:()=>{C.rm=!C.rm;applyCfg()}},{g:'widok',n:(C.eco?'✓ ':'')+'Oszczędzanie baterii',a:()=>{C.eco=!C.eco;applyCfg();msg(C.eco?'Oszczędzanie baterii: wskaźniki wolniej, mniej grzania':'Pełna płynność wskaźników')}},
  {g:'widok',h:'Panele'},{g:'widok',n:(C.vizOn?'✓ ':'')+'Panel wskaźników',k:'V',a:()=>{C.vizOn=!C.vizOn;applyCfg()}},{g:'widok',n:(C.waveOn?'✓ ':'')+'Analizator widma / fala dźwięku',k:'A',a:()=>{C.waveOn=!C.waveOn;applyCfg()}},...[['analog','Wskaźniki: wskazówki analogowe'],['led','Wskaźniki: diody LED'],['lcd','Wskaźniki: panel LCD']].map(([v,n])=>({g:'widok',n:(C.viz===v?'✓ ':'')+n,a:()=>{C.viz=v;C.vizOn=true;applyCfg()}})),{g:'widok',n:(C.deck?'✓ ':'')+'Tryb deck (wzmacniacz)',a:()=>{C.deck=!C.deck;applyCfg()}},{g:'widok',n:'Pliki MP3',a:()=>setTab('files')},{g:'widok',n:'Radio internetowe',a:()=>setTab('radio')},{g:'widok',n:'Dopasuj widok',k:'F',a:fit},{g:'widok',n:'Korektor i analizator…',k:'E',a:openEq},
- ...(IN_APP?[]:[{g:'pomoc',n:'Zainstaluj aplikację',a:installApp}]),{g:'pomoc',n:'⟳ Aktualizuj teraz',a:updateNow},{g:'pomoc',n:'Pobierz aplikację (Android APK / Windows EXE)',a:()=>{const a=document.createElement('a');a.href='https://github.com/strzygaTV/kill-your-ears-player/releases/latest';a.target='_blank';a.rel='noopener';a.click()}},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about}];
+ ...(IN_APP?[]:[{g:'pomoc',n:'Zainstaluj aplikację',a:installApp}]),{g:'pomoc',n:'⟳ Aktualizuj teraz',a:updateNow},{g:'pomoc',n:'Pobierz aplikację (Android APK / Windows EXE)',a:()=>{const a=document.createElement('a');a.href='https://github.com/strzygaTV/kill-your-ears-player/releases/latest';a.target='_blank';a.rel='noopener';a.click()}},{g:'pomoc',n:'Paleta poleceń',k:'Ctrl+K',a:palette},{g:'pomoc',n:'Skróty klawiszowe',a:keysHelp},{g:'pomoc',n:'O programie',a:about},...xCmds()];
 let ddEl=null;
 function closeDD(){ddEl&&ddEl.remove();ddEl=null;document.querySelectorAll('.mb>button').forEach(b=>b.classList.remove('open'))}
 $('mb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const was=b.classList.contains('open');closeDD();if(was)return;
@@ -1565,6 +1573,141 @@ if(TV){
  {const nv=document.querySelector('.vnav');if(nv&&!nv.querySelector('.tvBack')){const b=document.createElement('button');b.className='tvBack';b.innerHTML='<i>←</i><span>Wstecz</span>';b.onclick=e=>{e.stopPropagation();window.__kyeBack()};nv.prepend(b)}}
  setTimeout(first,300);
 }
+/* ===== 1.0.34: wyłącznik czasowy, historia z radia, słaby zasięg, budzik, nagrywanie, Last.fm / ListenBrainz ===== */
+function xCmds(){return[
+ {g:'odtw',h:'Wyłącznik czasowy'},...[15,30,45,60,90].map(m=>({g:'odtw',n:'🌙 Wyłącz za '+m+' min',a:()=>sleepSet(m)})),...(slEnd?[{g:'odtw',n:'🌙 Anuluj wyłącznik czasowy',a:()=>sleepSet(0)}]:[]),
+ {g:'odtw',h:'Radio'},{g:'odtw',n:'🕘 Historia utworów z radia…',a:histDlg},{g:'odtw',n:recOn?'⏹ Zatrzymaj nagrywanie':'⏺ Nagrywaj radio',a:recToggle},{g:'odtw',n:'⏰ Budzik…',a:alarmDlg},
+ {g:'odtw',n:(C.lite!==false?'✓ ':'')+'Słaby zasięg: przełączaj na lżejszy strumień',a:()=>{C.lite=C.lite===false;applyCfg();msg(C.lite?'Przy zacinaniu radio przełączy się na lżejszy strumień':'Radio zostaje przy wybranej jakości')}},
+ {g:'plik',n:'Last.fm i ListenBrainz…',a:scrDlg}]}
+const xTime=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const xDay=t=>{const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return'dziś';n.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return'wczoraj';return d.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})};
+function xOpen(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
+function xStat(id,txt,cls,fn){let e=document.getElementById(id);if(!txt){if(e)e.remove();return}if(!e){e=document.createElement('button');e.id=id;e.className='xst';$('msg').before(e)}e.textContent=txt;e.className='xst '+(cls||'');e.onclick=fn||null}
+
+/* --- wyłącznik czasowy --- */
+var slEnd=0,slT=0,slTick=0,slFadeT=0,slVol=-1;
+function sleepSet(min){clearTimeout(slT);clearInterval(slTick);clearInterval(slFadeT);if(slVol>=0){C.vol=slVol;slVol=-1;applyCfg()}slEnd=0;
+ if(NE&&KyeNative.nsleep)try{KyeNative.nsleep(min>0?min*60000:0)}catch(e){}
+ if(min>0){slEnd=Date.now()+min*60000;if(!(NE&&KyeNative.nsleep))slT=setTimeout(sleepFade,Math.max(0,min*60000-30000));slTick=setInterval(sleepShow,10000);msg('Wyłącznik czasowy: muzyka ucichnie za '+min+' min')}
+ else msg('Wyłącznik czasowy wyłączony');sleepShow()}
+function sleepFade(){slVol=C.vol;let i=0;slFadeT=setInterval(()=>{i++;C.vol=Math.round(slVol*(1-i/30));applyCfg();if(i>=30){clearInterval(slFadeT);if(S.mode==='play')(S.src==='radio'?stop():toggle());C.vol=slVol;slVol=-1;applyCfg();slEnd=0;clearInterval(slTick);sleepShow();msg('Wyłącznik czasowy: dobranoc')}},1000)}
+function sleepShow(){if(slEnd&&Date.now()>slEnd+35000){slEnd=0;clearInterval(slTick)}const m=slEnd?Math.max(0,Math.ceil((slEnd-Date.now())/60000)):0;xStat('xSlp',slEnd?'🌙 '+m+' min':'','',sleepDlg);const b=document.getElementById('xbSlp');if(b)b.textContent=slEnd?'🌙 '+m+' min':'🌙 Wyłącznik'}
+function sleepDlg(){dialog(`<h3>Wyłącznik czasowy</h3><p class="note">Muzyka łagodnie ucichnie i się zatrzyma.${slEnd?' Zostało '+Math.ceil((slEnd-Date.now())/60000)+' min.':''}</p><div class="xgrid">${[15,30,45,60,90,120].map(m=>`<button data-m="${m}">${m} min</button>`).join('')}${slEnd?'<button data-m="0" class="on">Wyłącz</button>':''}</div>`,(d,close)=>{d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sleepSet(+b.dataset.m);close()})})}
+
+/* --- historia utworów z radia --- */
+var hist=store.get('hist',[]);
+function histOk(t,st){t=String(t||'').trim();if(t.length<3||!/[a-ząćęłńóśźż]/i.test(t))return false;if(st&&norm(t)===norm(st))return false;return!/reklam|advert|commercial|jingle|^radio\b|^live\b|^na żywo/i.test(t)}
+function histAdd(e){if(e.k!=='f'&&!histOk(e.t,e.s))return;const l=hist[0];if(l&&l.t===e.t&&l.s===e.s)return;if(hist.some(x=>x.at===e.at&&x.t===e.t))return;hist.unshift(e);hist.sort((a,b)=>b.at-a.at);if(hist.length>500)hist.length=500;store.set('hist',hist);histRender();scrPump()}
+function histPull(){if(!(NE&&KyeNative.nhist))return;try{const a=JSON.parse(KyeNative.nhist()||'[]');for(const e of a)histAdd({t:e.t,s:e.s,at:e.at,k:e.k==='f'?'f':'r'})}catch(e){}}
+const histQ=t=>encodeURIComponent(t.replace(/\s*[\[(][^\])]*[\])]\s*$/,''));
+function histRow(e,i){return`<div class="hrow${e.fav?' fav':''}" data-hi="${i}" tabindex="0"><span class="ht">${xTime(e.at)}</span><span class="hn"><b>${esc(e.t)}</b><small>${esc(e.s||'')}</small></span><button data-hf="${i}" title="Oznacz" aria-label="Oznacz">${e.fav?'★':'☆'}</button><button data-hy="${i}" title="Szukaj na YouTube" aria-label="YouTube">▶ YT</button><button data-hs="${i}" title="Szukaj w Spotify" aria-label="Spotify">Spotify</button></div>`}
+function histAct(root,after){root.querySelectorAll('[data-hf]').forEach(b=>b.onclick=e=>{e.stopPropagation();const h=hist[+b.dataset.hf];h.fav=!h.fav;store.set('hist',hist);histRender();after&&after()});
+ root.querySelectorAll('[data-hy]').forEach(b=>b.onclick=e=>{e.stopPropagation();xOpen('https://www.youtube.com/results?search_query='+histQ(hist[+b.dataset.hy].t))});
+ root.querySelectorAll('[data-hs]').forEach(b=>b.onclick=e=>{e.stopPropagation();xOpen('https://open.spotify.com/search/'+histQ(hist[+b.dataset.hs].t))})}
+function histRender(){const b=document.getElementById('hstB');if(!b)return;const r=hist.map((e,i)=>[e,i]).filter(([e])=>e.k!=='f').slice(0,6);$('hst').classList.toggle('hide',!r.length);b.innerHTML=r.map(([e,i])=>histRow(e,i)).join('');histAct(b)}
+function histDlg(){dialog(`<h3>Historia utworów z radia</h3><div class="row2"><input id="hsQ" placeholder="Szukaj w historii…" aria-label="Szukaj"><label class="xchk"><input type="checkbox" id="hsF"> tylko ★</label></div><div id="hsL" class="hlist"></div><div class="act"><button id="hsC">Kopiuj listę</button><button id="hsX">Wyczyść historię</button><button data-close class="on">Zamknij</button></div>`,(d)=>{
+ const draw=()=>{const q=norm(d.querySelector('#hsQ').value),f=d.querySelector('#hsF').checked;let last='';const out=[];hist.forEach((e,i)=>{if(e.k==='f'||f&&!e.fav||q&&!norm(e.t+' '+e.s).includes(q))return;const dy=xDay(e.at);if(dy!==last){out.push(`<h4>${dy}</h4>`);last=dy}out.push(histRow(e,i))});
+  const L=d.querySelector('#hsL');L.innerHTML=out.join('')||'<p class="note">Jeszcze nic. Tytuły z radia zapisują się tu same, także przy wygaszonym ekranie.</p>';histAct(L,draw)};
+ d.querySelector('#hsQ').oninput=draw;d.querySelector('#hsF').onchange=draw;draw();
+ d.querySelector('#hsC').onclick=()=>{const t=hist.filter(e=>e.k!=='f').map(e=>xDay(e.at)+' '+xTime(e.at)+'  '+e.t+'  ('+e.s+')').join('\n');navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>msg('Skopiowano historię'),()=>{})};
+ d.querySelector('#hsX').onclick=()=>{if(!d.querySelector('#hsX').dataset.sure){d.querySelector('#hsX').dataset.sure=1;d.querySelector('#hsX').textContent='Na pewno? Kliknij jeszcze raz';return}hist=hist.filter(e=>e.fav);store.set('hist',hist);histRender();draw();d.querySelector('#hsX').textContent='Wyczyszczone (★ zostały)'}})}
+
+/* --- słaby zasięg: lżejszy strumień tej samej stacji --- */
+var wkN=[],wkBusy=0,wkLast='';
+function weakHit(){if(C.lite===false||S.src!=='radio'||!S.curSt||S.mode!=='play')return;const now=Date.now();if(S.listen&&now-S.listen<8000)return;wkN=wkN.filter(x=>now-x<120000);wkN.push(now);if(wkN.length>=3&&now-wkBusy>90000)weakSwitch()}
+async function weakSwitch(){const st=S.curSt;const br=+st.br||0;wkBusy=Date.now();wkN=[];if(st.custom||br&&br<=48)return;
+ try{const l=(await api('/json/stations/byname/'+encodeURIComponent(st.name)+'?hidebroken=true&limit=60')).map(mapSt),nn=norm(st.name),top=br||128;
+  const alt=l.filter(x=>x.id!==st.id&&norm(x.name)===nn&&+x.br>0&&+x.br<top&&!x.hls&&x.url).sort((a,b)=>b.br-a.br)[0];
+  if(S.curSt!==st)return;
+  if(alt){alt.icon=alt.icon||st.icon;alt.full=st.full||st;msg('Słaby zasięg: '+st.name+' gra teraz lżej ('+alt.br+' kb/s)');playStation(alt)}else msg('Słaby zasięg. Ta stacja nie ma lżejszego strumienia.')}catch(e){}}
+for(const a of [raC,raP])a.addEventListener('waiting',()=>{if(S.el===a)weakHit()});
+
+/* --- nagrywanie radia --- */
+var recOn=false,recAt=0,recT=0,recBr=null;
+const KREC=/KyeRec\//.test(navigator.userAgent);
+const recName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return (S.curSt?S.curSt.name:'Radio')+' '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'-'+p(d.getMinutes())};
+function recShow(){const s=recOn?Math.floor((Date.now()-recAt)/1000):0,t=recOn?'⏺ REC '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):'';xStat('xRec',t,'rec',recToggle);const b=document.getElementById('xbRec');if(b){b.textContent=recOn?'⏹ Zatrzymaj':'⏺ Nagrywaj';b.classList.toggle('rec',recOn)}}
+function recDone(path,bytes){recOn=false;clearInterval(recT);recShow();msg(bytes>0?'Nagranie zapisane: '+path+' ('+(bytes/1048576).toFixed(1)+' MB)':'Nagranie nie powiodło się')}
+async function recToggle(){
+ if(recOn){if(KREC){try{const j=await (await fetch('kyes://rec/stop')).json();recDone(j.path||'',j.bytes||0)}catch(e){recDone('',0)}}else if(NE&&KyeNative.nrec){KyeNative.nrec('');msg('Kończę nagrywanie…')}else if(recBr){recBr.stop=true;try{recBr.ac.abort()}catch(e){}}return}
+ if(S.src!=='radio'||!S.curSt){msg('Nagrywać można radio: najpierw włącz stację');return}
+ const st=S.curSt,u=fixRoot(await resolvePl(st.url)),n=recName();
+ if(KREC){try{const j=await (await fetch('kyes://rec/start?u='+encodeURIComponent(u)+'&n='+encodeURIComponent(n))).json();if(!j.ok){msg('Nie mogę nagrywać: '+(j.err||'błąd'));return}recOn=true;recAt=Date.now();msg('Nagrywam do: '+j.path)}catch(e){msg('Nie mogę nagrywać tej stacji');return}}
+ else if(NE&&KyeNative.nrec){KyeNative.nrec(JSON.stringify({url:u,name:n}));recOn=true;recAt=Date.now();msg('Nagrywam do folderu Muzyka/KillYourEars')}
+ else{const c={ac:new AbortController(),stop:false,parts:[],n:0};try{const r=await fetch(streamUrl(u),{signal:c.ac.signal});if(!r.ok||!r.body)throw 0;const ct=r.headers.get('content-type')||'audio/mpeg',ext=/aac|mp4/.test(ct)?'aac':/ogg|opus/.test(ct)?'ogg':'mp3';
+   recBr=c;recOn=true;recAt=Date.now();msg('Nagrywam. Kliknij ⏹, żeby zapisać plik.');recT=setInterval(recShow,1000);recShow();const rd=r.body.getReader();
+   try{for(;;){const{done,value}=await rd.read();if(done||c.stop)break;c.parts.push(value);c.n+=value.length;if(c.n>400*1048576)break}}catch(e){}
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(c.parts,{type:ct}));a.download=n+'.'+ext;document.body.append(a);a.click();a.remove();recBr=null;recDone(a.download,c.n)}
+  catch(e){recBr=null;recOn=false;recShow();msg('Ta stacja nie pozwala nagrywać w przeglądarce. Nagrasz ją w aplikacji na Windows lub Androida.')}return}
+ clearInterval(recT);recT=setInterval(recShow,1000);recShow()}
+
+/* --- budzik --- */
+var alm=store.get('alarm',{on:false,h:7,m:0,days:[false,true,true,true,true,true,false],vol:50,st:null}),almFired='';
+function almNext(){if(!alm.on)return 0;const any=alm.days.some(Boolean),d=new Date();d.setSeconds(0,0);d.setHours(alm.h,alm.m);for(let k=0;k<9;k++){if(d.getTime()>Date.now()+1000&&(!any||alm.days[d.getDay()]))return d.getTime();d.setDate(d.getDate()+1)}return 0}
+function almSave(){store.set('alarm',alm);if(NE&&KyeNative.nalarm)try{KyeNative.nalarm(JSON.stringify(alm))}catch(e){}almShow()}
+function almShow(){const t=almNext();xStat('xAlm',t?'⏰ '+xTime(t):'','',alarmDlg);const b=document.getElementById('xbAlm');if(b)b.textContent=t?'⏰ '+xTime(t):'⏰ Budzik'}
+function almTick(){if(!alm.on||NE&&KyeNative.nalarm)return;const d=new Date();d.setSeconds(0,0);d.setHours(alm.h,alm.m);const T=d.getTime(),now=Date.now();if(now<T||now-T>180000||almFired===T)return;const any=alm.days.some(Boolean);if(any&&!alm.days[d.getDay()])return;almFired=T;
+ if(!any){alm.on=false;almSave()}const st=alm.st&&(S.mine.find(x=>x.id===alm.st.id)||alm.st);if(!st)return;const v0=C.vol;C.vol=Math.max(5,Math.round(v0*.2));applyCfg();playStation(st);let i=0;const t=setInterval(()=>{i++;C.vol=Math.round(v0*(.2+.8*i/40));applyCfg();if(i>=40)clearInterval(t)},1500);msg('⏰ Pobudka! '+st.name);almShow()}
+function alarmDlg(){const fav=S.mine.length?S.mine:(store.get('lastSt',null)?[store.get('lastSt',null)]:[]);const DN=['Nd','Pn','Wt','Śr','Cz','Pt','So'];
+ dialog(`<h3>Budzik</h3><p class="note">${NE&&KyeNative.nalarm?'Telefon obudzi się sam, nawet przy wyłączonym ekranie i zamkniętej aplikacji.':'Na komputerze budzik działa, kiedy program jest włączony (może być zminimalizowany).'}</p>
+ <label class="xchk big"><input type="checkbox" id="alOn" ${alm.on?'checked':''}> Budzik włączony</label>
+ <div class="row2"><label>Godzina <input type="time" id="alT" value="${String(alm.h).padStart(2,'0')}:${String(alm.m).padStart(2,'0')}"></label><label>Głośność <select id="alV">${[20,30,40,50,60,70,80,100].map(v=>`<option value="${v}" ${alm.vol===v?'selected':''}>${v} %</option>`).join('')}</select></label></div>
+ <div class="xgrid days">${[1,2,3,4,5,6,0].map(i=>`<button data-d="${i}" class="${alm.days[i]?'on':''}" aria-pressed="${alm.days[i]}">${DN[i]}</button>`).join('')}</div><p class="note" style="margin-top:2px">Bez zaznaczonych dni budzik zadzwoni raz.</p>
+ <label>Stacja <select id="alS">${fav.map(s=>`<option value="${esc(s.id)}" ${alm.st&&alm.st.id===s.id?'selected':''}>${esc(s.name)}</option>`).join('')||'<option value="">Najpierw dodaj stację do ulubionych</option>'}</select></label>
+ <div class="act"><button data-close>Anuluj</button><button class="on" id="alOk">Zapisz</button></div>`,(d,close)=>{
+  d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  d.querySelector('#alOk').onclick=()=>{const [h,m]=(d.querySelector('#alT').value||'07:00').split(':').map(Number);const days=[0,1,2,3,4,5,6].map(i=>d.querySelector(`[data-d="${i}"]`).classList.contains('on'));const sid=d.querySelector('#alS').value;const s=fav.find(x=>x.id===sid)||null;
+   alm={on:d.querySelector('#alOn').checked&&!!s,h:h||0,m:m||0,days,vol:+d.querySelector('#alV').value,st:s?{id:s.id,name:s.name,url:s.url,icon:s.icon||'',tags:s.tags||''}:null};almSave();close();const t=almNext();msg(t?'Budzik: '+xDay(t)+' o '+xTime(t)+' · '+alm.st.name:s?'Budzik wyłączony':'Budzik potrzebuje ulubionej stacji')}})}
+
+/* --- Last.fm i ListenBrainz --- */
+function md5(str){const b=new TextEncoder().encode(str),n=((b.length+8>>6)+1)*16,w=new Uint32Array(n);for(let i=0;i<b.length;i++)w[i>>2]|=b[i]<<(i%4*8);w[b.length>>2]|=0x80<<(b.length%4*8);w[n-2]=b.length*8;
+ const K=[],R=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+ for(let o=0;o<n;o+=16){let A=a0,B=b0,Cc=c0,D=d0;for(let i=0;i<64;i++){let F,g;if(i<16){F=(B&Cc)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&Cc);g=(5*i+1)%16}else if(i<48){F=B^Cc^D;g=(3*i+5)%16}else{F=Cc^(B|~D);g=7*i%16}
+  F=(F+A+K[i]+w[o+g])>>>0;A=D;D=Cc;Cc=B;const s=R[(i>>4)*4+i%4];B=(B+((F<<s)|(F>>>(32-s))))>>>0}a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+Cc)>>>0;d0=(d0+D)>>>0}
+ return[a0,b0,c0,d0].map(x=>[0,8,16,24].map(s=>((x>>>s)&255).toString(16).padStart(2,'0')).join('')).join('')}
+var scr=store.get('scr',{lb:'',lk:'',ls:'',sk:'',user:'',done:0});
+const LFM='https://ws.audioscrobbler.com/2.0/';
+function lfmSig(p){return md5(Object.keys(p).filter(k=>k!=='format').sort().map(k=>k+p[k]).join('')+scr.ls)}
+async function lfm(p,post){p.api_key=scr.lk;p.api_sig=lfmSig(p);p.format='json';const q=new URLSearchParams(p);const r=post?await fetch(LFM,{method:'POST',body:q}):await fetch(LFM+'?'+q);const j=await r.json();if(j.error)throw new Error(j.message||('Last.fm '+j.error));return j}
+function splitAT(e){if(e.k==='f')return e.s&&e.t?{a:e.s,t:e.t}:null;const m=String(e.t).replace(/\s*[\[(][^\])]*[\])]\s*$/,'').match(/^(.{1,120}?)\s+[-–—]\s+(.{1,200})$/);return m?{a:m[1].trim(),t:m[2].trim()}:null}
+var scrBusy=false;
+async function scrPump(){if(scrBusy||!(scr.lb||scr.sk))return;scrBusy=true;try{
+ const due=hist.filter((e,i)=>e.at>scr.done&&i>0&&hist[i-1].at-e.at>=30000&&Date.now()-e.at<13*864e5).reverse().slice(0,40);
+ for(const e of due){const x=splitAT(e);if(x){const ts=Math.floor(e.at/1000);
+   if(scr.lb){const r=await fetch('https://api.listenbrainz.org/1/submit-listens',{method:'POST',headers:{'Authorization':'Token '+scr.lb,'Content-Type':'application/json'},body:JSON.stringify({listen_type:'single',payload:[{listened_at:ts,track_metadata:{artist_name:x.a,track_name:x.t,additional_info:{media_player:'KILL YOUR EARS',submission_client:'KILL YOUR EARS player',music_service_name:e.k==='f'?undefined:e.s}}}]})});if(!r.ok&&r.status!==400)throw new Error('ListenBrainz '+r.status)}
+   if(scr.sk)await lfm({method:'track.scrobble',artist:x.a,track:x.t,timestamp:String(ts),sk:scr.sk},true)}
+  scr.done=e.at;store.set('scr',scr)}
+ const now=hist[0],x=now&&Date.now()-now.at<600000&&splitAT(now);
+ if(x){if(scr.lb)fetch('https://api.listenbrainz.org/1/submit-listens',{method:'POST',headers:{'Authorization':'Token '+scr.lb,'Content-Type':'application/json'},body:JSON.stringify({listen_type:'playing_now',payload:[{track_metadata:{artist_name:x.a,track_name:x.t}}]})}).catch(()=>{});if(scr.sk)lfm({method:'track.updateNowPlaying',artist:x.a,track:x.t,sk:scr.sk},true).catch(()=>{})}
+}catch(e){msg('Scrobbling: '+e.message)}scrBusy=false}
+function scrDlg(){dialog(`<h3>Last.fm i ListenBrainz</h3><p class="note">Słuchane utwory (z radia i z plików, co najmniej 30 s) trafią na Twój profil. Klucze zostają tylko w tym urządzeniu.</p>
+ <h4>ListenBrainz</h4><p class="note">Token skopiujesz ze strony listenbrainz.org → Ustawienia → User token.</p><input id="scLb" type="password" autocomplete="off" placeholder="User token ListenBrainz" value="${esc(scr.lb)}">
+ <h4>Last.fm</h4><p class="note">${scr.sk?'Połączono jako <b>'+esc(scr.user)+'</b>.':'Na last.fm/api/account/create utwórz klucz API (wystarczy nazwa aplikacji), wklej oba klucze i kliknij Połącz.'}</p>
+ <div class="row2"><input id="scLk" type="password" autocomplete="off" placeholder="API key" value="${esc(scr.lk)}"><input id="scLs" type="password" autocomplete="off" placeholder="Shared secret" value="${esc(scr.ls)}"></div>
+ <div class="act"><button id="scLc">${scr.sk?'Rozłącz Last.fm':'Połącz z Last.fm'}</button><button data-close>Anuluj</button><button class="on" id="scOk">Zapisz</button></div>`,(d,close)=>{
+  const rd=()=>{scr.lb=d.querySelector('#scLb').value.trim();scr.lk=d.querySelector('#scLk').value.trim();scr.ls=d.querySelector('#scLs').value.trim()};
+  d.querySelector('#scOk').onclick=()=>{rd();if(!scr.done)scr.done=Date.now()-600000;store.set('scr',scr);close();msg(scr.lb||scr.sk?'Scrobbling włączony':'Scrobbling wyłączony');scrPump()};
+  d.querySelector('#scLc').onclick=async()=>{rd();if(scr.sk){scr.sk='';scr.user='';store.set('scr',scr);close();msg('Rozłączono Last.fm');return}
+   if(!scr.lk||!scr.ls){msg('Wklej API key i Shared secret z Last.fm');return}
+   try{const tk=(await lfm({method:'auth.getToken'})).token;xOpen('https://www.last.fm/api/auth/?api_key='+encodeURIComponent(scr.lk)+'&token='+encodeURIComponent(tk));
+    const b=d.querySelector('#scLc');b.textContent='Zezwoliłem na Last.fm, dokończ';b.onclick=async()=>{try{const s=(await lfm({method:'auth.getSession',token:tk})).session;scr.sk=s.key;scr.user=s.name;if(!scr.done)scr.done=Date.now()-600000;store.set('scr',scr);close();msg('Połączono z Last.fm: '+s.name);scrPump()}catch(e){msg('Last.fm: '+e.message+'. Najpierw zezwól w otwartej stronie.')}}}
+   catch(e){msg('Last.fm: '+e.message)}}})}
+
+/* --- podpięcie pod odtwarzacz --- */
+{const _sm=setMeta;setMeta=function(t){const prev=S.meta;_sm(t);if(S.meta!==prev&&S.src==='radio'&&S.curSt){if(NE&&KyeNative.nhist)setTimeout(histPull,300);else histAdd({t:S.meta,s:S.curSt.name,at:Date.now(),k:'r'})}}}
+{const _in=info;info=function(t,s,m,img){_in(t,s,m,img);if(S.src==='file'&&S.cur&&!(NE&&KyeNative.nhist)){const it=S.files.find(f=>f.id===S.cur);if(it&&it.title)histAdd({t:it.title,s:it.artist||'',at:Date.now(),k:'f'})}}}
+{let lastEvSt='';const _ev=window.__kyeEv;window.__kyeEv=e=>{if(e&&('sleep' in e||'rec' in e||'alarm' in e)){
+  if('sleep' in e){slEnd=0;clearInterval(slTick);sleepShow();msg('Wyłącznik czasowy: dobranoc')}
+  if(e.rec==='saved')recDone(e.path||'',e.bytes||0);else if(e.rec==='err')msg('Nagrywanie przerwane: '+(e.msg||''));else if(e.rec==='on')msg('Nagrywam do: '+e.path);
+  if('alarm' in e){alm=store.get('alarm',alm);if(!alm.days.some(Boolean)){alm.on=false;store.set('alarm',alm)}almShow()}return}
+ if(e&&e.st==='buffering'&&lastEvSt==='playing')weakHit();if(e&&e.st)lastEvSt=e.st;_ev&&_ev(e)}}
+{const _bg=window.__kyeBg;window.__kyeBg=b=>{_bg&&_bg(b);if(!b){histPull();sleepShow();almShow();scrPump()}}}
+setInterval(almTick,15000);setInterval(scrPump,120000);setInterval(histPull,30000);
+{const h=document.createElement('div');h.innerHTML=`<div class="xtools"><button id="xbSlp">🌙 Wyłącznik</button><button id="xbRec">⏺ Nagrywaj</button><button id="xbAlm">⏰ Budzik</button><button id="xbHst">🕘 Historia</button></div><div class="hst hide" id="hst"><h4>Ostatnio w radiu</h4><div id="hstB"></div></div>`;
+ const eqb=$('bEq');eqb.after(...h.childNodes);$('xbSlp').onclick=sleepDlg;$('xbRec').onclick=recToggle;$('xbAlm').onclick=alarmDlg;$('xbHst').onclick=histDlg}
+if(NE&&KyeNative.nalarm&&alm.on)try{KyeNative.nalarm(JSON.stringify(alm))}catch(e){}
+histPull();histRender();almShow();setTimeout(scrPump,8000);
+window.__kyeDbg=()=>({S,C,CMDS,get hist(){return hist},get alm(){return alm},setMeta,sleepSet,weakSwitch,weakHit,playStation,api});
 }
 </script>
 </body>

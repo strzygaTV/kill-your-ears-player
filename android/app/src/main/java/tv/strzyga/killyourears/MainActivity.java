@@ -81,6 +81,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void nart(String b64) { svc(k -> k.setArt(b64, null)); }
         @JavascriptInterface public void nartUrl(String url) { svc(k -> k.setArt(null, url)); }
         @JavascriptInterface public void nlib(String json) { KyeService.setLib(MainActivity.this, json); }
+        @JavascriptInterface public void nsleep(double ms) { svc(k -> k.sleep(ms)); }
+        @JavascriptInterface public void nalarm(String json) { KyeService.alarmSet(MainActivity.this, json); }
+        @JavascriptInterface public void nrec(String json) { svc(k -> k.rec(json)); }
+        @JavascriptInterface public String nhist() { return KyeService.takeHist(MainActivity.this); }
     }
 
     private void loadLibrary() {

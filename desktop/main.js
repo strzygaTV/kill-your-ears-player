@@ -138,11 +138,47 @@ async function kyeFs(q, req) {
   }
   return new Response('bad', { status: 400 });
 }
+/* Nagrywanie radia: osobne połączenie ze stacją, bajty strumienia prosto do pliku w Muzyka\KillYourEars. */
+let recCur = null;
+async function kyeRec(q) {
+  if (q.pathname === '/stop') {
+    const c = recCur; if (!c) return jres({ ok: false });
+    c.stop = true; try { c.ac.abort(); } catch (e) { }
+    await c.done; recCur = null;
+    return jres({ ok: true, path: c.file, bytes: c.n });
+  }
+  if (q.pathname === '/state') return jres(recCur ? { on: true, path: recCur.file, bytes: recCur.n, t: Date.now() - recCur.at } : { on: false });
+  if (q.pathname !== '/start') return jres({ ok: false });
+  const u = q.searchParams.get('u') || '';
+  if (!/^https?:\/\//i.test(u)) return jres({ ok: false, err: 'adres' });
+  if (recCur) return jres({ ok: false, err: 'już nagrywam' });
+  const name = (q.searchParams.get('n') || 'Radio').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Radio';
+  const ac = new AbortController();
+  const r = await net.fetch(u, { headers: { 'User-Agent': 'KillYourEars/1.0' }, redirect: 'follow', bypassCustomProtocolHandlers: true, signal: ac.signal });
+  if (!r.ok || !r.body) return jres({ ok: false, err: 'stacja ' + r.status });
+  const ct = (r.headers.get('content-type') || '').toLowerCase();
+  const ext = /aac|aacp|mp4/.test(ct) ? 'aac' : /ogg|opus/.test(ct) ? 'ogg' : /flac/.test(ct) ? 'flac' : 'mp3';
+  const dir = path.join(app.getPath('music'), 'KillYourEars');
+  await fs.promises.mkdir(dir, { recursive: true });
+  const file = path.join(dir, name + '.' + ext);
+  const out = fs.createWriteStream(file);
+  const c = { ac, file, n: 0, at: Date.now(), stop: false };
+  c.done = (async () => {
+    const rd = r.body.getReader();
+    try { for (;;) { const { done, value } = await rd.read(); if (done || c.stop) break; c.n += value.length; if (!out.write(Buffer.from(value))) await new Promise(f => out.once('drain', f)); } }
+    catch (e) { }
+    await new Promise(f => out.end(f));
+    if (recCur === c && !c.stop) recCur = null;
+  })();
+  recCur = c;
+  return jres({ ok: true, path: file });
+}
 function kyeProto() {
   protocol.handle('kyes', async req => {
     try {
       const q = new URL(req.url), u = q.searchParams.get('u') || '';
       if (q.hostname === 'fs') return await kyeFs(q, req);
+      if (q.hostname === 'rec') return await kyeRec(q);
       if (q.hostname === 'meta') return new Response(JSON.stringify({ t: icyTitles.get(u) || '' }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
       if (!/^https?:\/\//i.test(u)) return new Response('bad', { status: 400 });
       const icy = q.searchParams.get('icy') === '1';
@@ -177,7 +213,7 @@ function create() {
     h['Access-Control-Allow-Origin'] = ['*'];
     cb({ responseHeaders: h });
   });
-  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeIcy2/1 KyeFs/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' KillYourEarsApp/desktop KyeHttp/1 KyeIcy2/1 KyeFs/1 KyeRec/1 KyeVer/' + app.getVersion() + (autoUpdater && !process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged ? ' KyeAuto/1' : ''));
   win.webContents.setWindowOpenHandler(({ url }) => { otworzNaZewnatrz(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('https://strzygatv.github.io/') && !url.startsWith('file:')) { e.preventDefault(); otworzNaZewnatrz(url); } });
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'app', 'index.html'), { hash: 'pliki' }); });
